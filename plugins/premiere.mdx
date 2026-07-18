@@ -1,0 +1,105 @@
+---
+title: "Apply ntsc-rs as an Effect in Premiere Pro"
+sidebarTitle: "Premiere"
+description: "The ntsc-rs Premiere plugin uses the same .aex file as After Effects, enabling real-time NTSC and VHS effects directly in Premiere Pro on Windows and macOS."
+---
+
+The ntsc-rs Premiere Pro plugin is bundled inside the **same `.aex` file** as the After Effects plugin — there is no separate download. A single installation in the shared Adobe MediaCore plug-ins folder makes the effect available in both applications at the same time. Under the hood, the plugin uses the `premiere` crate bindings alongside `after-effects` to speak Premiere's native pixel-format protocol (`Bgra4444_8u`, `Bgra4444_16u`, and `Bgra4444_32f`).
+
+<Warning>
+  The Premiere plugin is compiled only for **Windows and macOS**. Linux is not supported for the `.aex` plugin format.
+</Warning>
+
+## Download
+
+Download the latest `.aex` file from the [ntsc-rs GitHub Releases page](https://github.com/ntsc-rs/ntsc-rs/releases). The same file powers both the After Effects and Premiere plugins.
+
+## Installation
+
+Install the plugin in the **shared Adobe MediaCore** folder so it is automatically discovered by both After Effects and Premiere Pro.
+
+<Steps>
+  <Step title="Download the .aex file">
+    From the [releases page](https://github.com/ntsc-rs/ntsc-rs/releases), download the `.aex` binary for your operating system.
+  </Step>
+
+  <Step title="Copy it to the shared MediaCore Plug-ins folder">
+    Place the `.aex` file in the shared Adobe plug-ins directory:
+
+    <Tabs>
+      <Tab title="Windows">
+        ```
+        C:\Program Files\Adobe\Common\Plug-ins\<version>\MediaCore\
+        ```
+
+        Replace `<version>` with the version string used by your Adobe suite, e.g. `7.0`.
+      </Tab>
+      <Tab title="macOS">
+        ```
+        /Library/Application Support/Adobe/Common/Plug-ins/<version>/MediaCore/
+        ```
+
+        Replace `<version>` with the version string used by your Adobe suite, e.g. `7.0`.
+      </Tab>
+    </Tabs>
+  </Step>
+
+  <Step title="Restart Premiere Pro">
+    Quit and relaunch Premiere Pro so it picks up the new plug-in on startup.
+  </Step>
+
+  <Step title="Locate the effect">
+    In the **Effects** panel, search for **ntsc-rs**, or navigate to:
+
+    ```
+    Video Effects > Video > ntsc-rs
+    ```
+  </Step>
+</Steps>
+
+<Note>
+  When the `.aex` file is placed in the MediaCore folder, it is automatically available in **both After Effects and Premiere Pro** from a single installation. You do not need separate copies.
+</Note>
+
+## Applying the Effect
+
+<Steps>
+  <Step title="Open the Effects panel">
+    In Premiere Pro, open **Window > Effects** if the panel is not already visible.
+  </Step>
+
+  <Step title="Find ntsc-rs">
+    Search for **ntsc-rs** in the search box, or browse to **Video Effects > Video > ntsc-rs**.
+  </Step>
+
+  <Step title="Drag onto a clip">
+    Drag the effect onto a clip on the timeline, or select the clip first and double-click the effect name.
+  </Step>
+
+  <Step title="Adjust parameters">
+    Select the clip and open the **Effect Controls** panel (**Window > Effect Controls**). All ntsc-rs parameters appear as sliders, checkboxes, and dropdowns that you can adjust in real time.
+  </Step>
+</Steps>
+
+## Loading and Saving Presets
+
+The Effect Controls panel includes two dedicated buttons at the top of the ntsc-rs controls:
+
+| Button | Action |
+|--------|--------|
+| **Load Preset...** | Opens a file picker to load a `.json` preset and apply all settings at once |
+| **Save Preset...** | Opens a save dialog to write the current parameter state to a `.json` preset file |
+
+Presets are stored as plain `.json` files and are fully compatible with presets saved from the standalone app or from the OpenFX plugin.
+
+## Supported Bit Depths
+
+When running inside Premiere Pro, ntsc-rs registers native Premiere pixel formats:
+
+| Bit depth | Premiere pixel format |
+|-----------|----------------------|
+| 8-bit per channel | `Bgra4444_8u` |
+| 16-bit per channel | `Bgra4444_16u` |
+| 32-bit float per channel | `Bgra4444_32f` |
+
+Premiere will select the appropriate format based on your sequence settings automatically.

@@ -1,0 +1,81 @@
+---
+title: "Batch Render VHS Effects with the ntsc-rs CLI"
+sidebarTitle: "Overview"
+description: "ntsc-rs-cli is the headless command-line interface for applying NTSC and VHS effects to video files, with support for JSON presets and multiple output codecs."
+---
+
+`ntsc-rs-cli` is the headless command-line interface for ntsc-rs. It applies NTSC and VHS analog video effects to video files or still images without opening the GUI, making it well-suited for batch processing, automated pipelines, and server-side rendering. Use the GUI when you need to interactively tweak effect parameters in real time; use the CLI when you need to process files programmatically, integrate into a script, or render overnight without supervision.
+
+<Note>
+  `ntsc-rs-cli` is compiled as a binary inside the `ntsc-rs-gui` crate (package name `ntsc-rs-gui`). On Linux, it depends on GStreamer being installed on the host system. Windows and macOS builds bundle GStreamer automatically.
+</Note>
+
+## Basic usage
+
+Point the CLI at an input file and give it an output path. If no `--codec` flag is provided, the output is encoded with H.264 and the file extension is inferred automatically.
+
+```bash
+ntsc-rs-cli --input input.mp4 --output output.mp4
+```
+
+## Using effect presets
+
+By default, the CLI applies the standard NTSC effect with its default parameters. To customise the effect, pass either a path to a JSON preset file saved from the GUI or an inline JSON string.
+
+`--settings-json` takes precedence when both flags would otherwise conflict — the two flags are mutually exclusive.
+
+```bash
+# Load a preset file exported from the GUI
+ntsc-rs-cli --input input.mp4 --output output.mp4 --settings-path my-preset.json
+
+# Pass effect parameters as an inline JSON string
+ntsc-rs-cli --input input.mp4 --output output.mp4 --settings-json '{"luma_smear": 0.8}'
+```
+
+## Specifying an output codec
+
+Three codecs are available: `h264` (default), `ffv1` (lossless), and `png` (image sequence or single frame). For a PNG sequence the output path should be the destination directory; sequential `#` characters in the filename are replaced with the frame number.
+
+```bash
+# Lossless FFV1 in a Matroska container
+ntsc-rs-cli --input input.mp4 --output output.mkv --codec ffv1
+
+# PNG image sequence — output is a directory
+ntsc-rs-cli --input input.mp4 --output frames/ --codec png
+```
+
+## Processing still images
+
+When the input is a still image (e.g. a `.png` or `.jpg` file), the CLI needs a framerate and duration to construct the output video. Both flags default to `30` fps and `00:05.00` (five seconds) respectively, so you can override them as needed.
+
+```bash
+ntsc-rs-cli --input frame.png --output out.mp4 --fps 30 --duration 1s
+```
+
+To extract a single processed frame from a still image, use `--codec png` together with `--single-frame-time`:
+
+```bash
+ntsc-rs-cli --input frame.png --output out.png --codec png --single-frame-time 0s
+```
+
+## Scaling the input
+
+Use `--scale` to resize the input to a given height (in scanlines) before the effect is applied. This is useful for matching the low-resolution look of real VHS tape. Pair it with `--scale-filter` to control resampling quality.
+
+```bash
+# Scale to 480 lines with bicubic resampling
+ntsc-rs-cli --input input.mp4 --output output.mp4 --scale 480 --scale-filter bicubic
+```
+
+Available scale filters are `nearest`, `bilinear` (default), and `bicubic`.
+
+## Quick links
+
+<CardGroup cols={2}>
+  <Card title="CLI Reference" icon="terminal" href="/cli/reference">
+    Full flag reference for every `ntsc-rs-cli` option, including codec-specific quality settings.
+  </Card>
+  <Card title="Effect Settings" icon="sliders" href="/settings/overview">
+    Browse every JSON key accepted by `--settings-path` and `--settings-json`, mapped to the `NtscEffect` struct fields.
+  </Card>
+</CardGroup>

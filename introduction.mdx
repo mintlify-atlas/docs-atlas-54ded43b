@@ -1,0 +1,67 @@
+---
+title: "ntsc-rs: NTSC & VHS Video Effect for Creatives and Developers"
+sidebarTitle: "Introduction"
+description: "ntsc-rs emulates NTSC composite video and VHS tape artifacts. Learn what it is, how it works, and choose the right delivery format for your workflow."
+---
+
+ntsc-rs is a video effect tool that faithfully emulates the look of NTSC composite video and VHS tape — the color bleeding, luma/chroma noise, scanline artifacts, and signal degradation that defined consumer video for decades. Whether you're a motion graphics artist chasing analog nostalgia, a filmmaker adding period-accurate texture, or a developer who needs programmatic control over every parameter, ntsc-rs gives you a physically-grounded, high-performance implementation that runs at near-real-time speeds.
+
+## How It Works
+
+ntsc-rs models the actual signal chain of analog NTSC video rather than simply layering image filters on top of a frame. Processing happens in the **YIQ color space** — the same encoding used by the NTSC broadcast standard — where luminance (Y) and two chrominance channels (I and Q) are handled separately, just as real hardware would treat them.
+
+A frame goes through composite **encoding** (multiplexing luma and chroma onto a single signal), simulated **transmission artifacts** (noise, ringing, bandwidth limiting, head-switching glitches, VHS tracking errors, and more), and then composite **decoding** back into an RGB image. Because the distortion is applied in signal space rather than pixel space, the results have the characteristic look of genuine analog degradation rather than a stylised approximation.
+
+The image processing pipeline is fully **multithreaded** via Rust's [Rayon](https://docs.rs/rayon) data-parallelism library, which is what allows ntsc-rs to reach near-real-time speeds on modern hardware — a significant leap over earlier Python-based implementations.
+
+## History
+
+ntsc-rs is a Rust reimplementation of a lineage of open-source composite-video simulators:
+
+1. **[composite-video-simulator](https://github.com/joncampbell123/composite-video-simulator)** — the original C++ tool that modelled NTSC signal processing.
+2. **[ntsc](https://github.com/zhuker/ntsc)** — a Python port of the above.
+3. **[ntscqt](https://github.com/JargeZ/ntscqt)** — a PyQt5 GUI wrapper around `ntsc` that made the effect interactive.
+4. **ntsc-rs** — a ground-up Rust port of `ntscqt`'s approach, rewritten for multithreaded performance and extended with new processing passes.
+
+It is not an exact port: several processing passes produce visibly different (often more accurate) results, and new effect parameters have been added that have no equivalent in the earlier tools.
+
+## Delivery Formats
+
+ntsc-rs ships in multiple forms so it fits into virtually any creative or technical workflow.
+
+| Format | Best for |
+|---|---|
+| **Standalone GUI app** | Interactive preview and export on Windows, macOS, and Linux |
+| **CLI tool** | Scripting, batch processing, and pipeline automation |
+| **After Effects / Premiere plugin** | Frame-accurate effect inside Adobe Creative Cloud projects |
+| **OpenFX plugin** | DaVinci Resolve, Natron, and any other OFX-compliant host |
+| **Rust library crate** | Embedding the effect engine directly in your own Rust application |
+
+All formats share the same underlying effect engine, so a preset created in the standalone app produces identical output when applied via the CLI or a plugin.
+
+## Get Started
+
+<CardGroup cols={2}>
+  <Card title="Installation" icon="download" href="/installation">
+    Download the latest release and get ntsc-rs running on Windows, macOS, or Linux.
+  </Card>
+  <Card title="Standalone App" icon="display" href="/standalone/overview">
+    Learn how to load media, tweak effect settings, and export video in the GUI application.
+  </Card>
+  <Card title="CLI Tool" icon="terminal" href="/cli/overview">
+    Process video from the command line for scripting and batch workflows.
+  </Card>
+  <Card title="Plugins" icon="puzzle-piece" href="/plugins/after-effects">
+    Install and use the After Effects, Premiere, and OpenFX plugins.
+  </Card>
+  <Card title="Rust Library" icon="code" href="/library/overview">
+    Integrate the ntsc-rs engine directly into your Rust project as a crate dependency.
+  </Card>
+  <Card title="Effect Settings" icon="sliders" href="/settings/overview">
+    Full reference for every effect parameter, from composite encoding to VHS artifacts.
+  </Card>
+</CardGroup>
+
+<Note>
+  **Linux users:** ntsc-rs requires several GStreamer packages to be installed before it will work correctly. See the [Installation](/installation) page for the exact package names and commands for Debian/Ubuntu and Fedora. The app will launch without them, but video playback and export will not function.
+</Note>

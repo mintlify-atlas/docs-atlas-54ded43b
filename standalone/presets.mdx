@@ -1,0 +1,104 @@
+---
+title: "Save and Share Effect Presets in ntsc-rs"
+sidebarTitle: "Presets"
+description: "ntsc-rs stores effect configurations as JSON preset files. Create, rename, import, export, and organize presets to reuse your favorite looks."
+---
+
+Presets in ntsc-rs are plain JSON files that capture a complete snapshot of every `NtscEffect` parameter value. Because they are ordinary text files you can version-control them, share them with collaborators, paste them into chat, or load them from the [CLI](/cli) with `--settings-path` or `--settings-json` — the format is identical across all ntsc-rs interfaces.
+
+## Saving a preset
+
+<Steps>
+  <Step title="Dial in your settings">
+    Adjust the effect parameters in the **Effect Settings** panel until you have a look you want to keep.
+  </Step>
+  <Step title="Open the Presets section">
+    Click the **Presets** collapsible header at the bottom of the Effect Settings panel to expand the preset browser.
+  </Step>
+  <Step title="Click Save as">
+    Click the **Save as** button in the preset browser toolbar. A text field appears in the list pre-filled with a unique name such as `preset.json`.
+  </Step>
+  <Step title="Name the preset and confirm">
+    Type the name you want (the `.json` extension is optional — it will be added automatically) and press **Enter** or click the **Save** button next to the field. Press **Escape** or click **🗙** to cancel.
+  </Step>
+</Steps>
+
+Once saved, the preset appears in the browser list and is automatically selected. The filename shows an asterisk prefix (`* preset.json`) if you later modify the settings away from the saved state. Click **Overwrite** at any time to update the file with your latest changes.
+
+## Loading a preset
+
+Click any preset name in the preset browser list to load it. All effect parameters are immediately updated and the preview refreshes. The selected preset is highlighted; its name gains an asterisk if you subsequently change any parameter.
+
+You can also load a preset from anywhere on your filesystem using the **Load from…** button at the bottom of the Effect Settings panel, or by dropping a `.json` file directly onto the effect settings panel.
+
+## Organizing presets
+
+The preset browser reflects the actual directory structure of the ntsc-rs presets folder on disk. You can create subdirectories in your file manager and they will appear as collapsible folders in the browser. Right-clicking any entry in the browser reveals a context menu:
+
+- **Rename** — edit the file or folder name inline; press Enter to confirm or Escape to cancel.
+- **Delete** — moves the file or folder to the system trash (recoverable).
+
+Click **Open folder** in the browser toolbar to open the presets directory in your system file manager for bulk operations.
+
+## Preset file format
+
+A preset is a JSON object with a top-level `version` key (currently `1`) followed by fields that correspond directly to `NtscEffect` struct members. Fields that hold their default value may be omitted — ntsc-rs starts from the legacy default state and applies only the keys present in the file.
+
+```json
+{
+  "version": 1,
+  "random_seed": 0,
+  "use_field": 4,
+  "filter_type": 1,
+  "luma_smear": 0.5,
+  "snow_intensity": 0.00025,
+  "vhs_settings": {
+    "enabled": true,
+    "settings": {
+      "tape_speed": 2,
+      "chroma_loss": 0.000025
+    }
+  }
+}
+```
+
+Key fields at a glance:
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `random_seed` | integer | Seed for all random noise generators |
+| `use_field` | integer (enum) | Which scanline fields to process (0 = Alternating, 1 = Upper, 2 = Lower, 3 = Interleaved Upper, 4 = Interleaved Lower, 5 = Both) |
+| `filter_type` | integer (enum) | Lowpass filter shape (0 = Constant K, 1 = Butterworth) |
+| `luma_smear` | float 0–1 | Horizontal smearing of the luminance signal |
+| `snow_intensity` | float | Frequency of random speckle noise |
+| `vhs_settings` | object | VHS emulation group; requires `enabled: true` to activate |
+
+## Sharing presets
+
+Because a preset is a single `.json` file, sharing is straightforward:
+
+- **Copy the file** from the presets directory (click **Open folder** in the browser to locate it) and send it to someone else.
+- **Paste the JSON text** — click **📋 Copy** at the bottom of the effect settings panel to get the current settings as a JSON string, then paste it anywhere. The recipient can use **📄 Paste** in their own installation to load it without touching the filesystem.
+- **CLI users** can reference the file with `--settings-path /path/to/preset.json` or pass the JSON string directly with `--settings-json '{"version":1,...}'`.
+
+## Importing a preset file
+
+<Steps>
+  <Step title="Drop onto the window">
+    Drag a `.json` preset file from your file manager and drop it onto the **Effect Settings** panel in ntsc-rs. The settings load immediately.
+  </Step>
+  <Step title="Or use the file dialog">
+    Click **Load from…** at the bottom of the effect settings panel, browse to the `.json` file, and click Open.
+  </Step>
+  <Step title="Or install into the preset browser">
+    Drop the file onto the **Presets** panel section (when it is expanded) to copy it into the ntsc-rs presets directory, making it permanently available in the browser.
+  </Step>
+</Steps>
+
+## ntscqt compatibility
+
+ntsc-rs can import presets originally saved by [ntscqt](https://github.com/JargeZ/ntscqt/). When a JSON file contains the `_composite_preemphasis` key, ntsc-rs automatically detects it as an ntscqt-format preset and translates the parameter mapping accordingly — no manual conversion needed.
+
+<Note>
+  ntscqt presets use a different parameter space, so the translated result is an approximation. After importing, review the settings in the effect panel and save a new ntsc-rs native preset if you want to preserve tweaks.
+</Note>

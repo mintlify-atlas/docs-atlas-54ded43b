@@ -1,0 +1,132 @@
+---
+title: "Get Started with the ntsc-rs Rust Crate"
+sidebarTitle: "Quickstart"
+description: "Add ntsc-rs to your Rust project, configure an NtscEffect, and apply it to a pixel buffer in a few lines of code."
+---
+
+Get up and running with the `ntsc-rs` crate in minutes. This page walks you from an empty project to applying a full NTSC effect to an in-memory pixel buffer.
+
+<Steps>
+  <Step title="Add the dependency">
+    Open your `Cargo.toml` and add `ntsc-rs`. The default configuration enables the `std` feature, which is required for the global context and runtime SIMD detection.
+
+    ```toml
+    [dependencies]
+    ntsc-rs = "0.1"
+    ```
+
+    If you want multithreaded processing via Rayon, enable the `rayon` feature:
+
+    ```toml
+    [dependencies]
+    ntsc-rs = { version = "0.1", features = ["rayon"] }
+    ```
+  </Step>
+
+  <Step title="Create a Context">
+    `Context` holds the thread pool and the detected SIMD feature level. Create one instance for the lifetime of your application and reuse it across frames.
+
+    ```rust
+    use ntsc_rs::Context;
+
+    let ctx = Context::new();
+    ```
+
+    If you prefer a lazily-initialized process-global context (requires the `std` feature), use the `global()` helper instead:
+
+    ```rust
+    // Lazy-initialized on first call; lives for the duration of the process.
+    let ctx = ntsc_rs::ctx::global();
+    ```
+  </Step>
+
+  <Step title="Configure NtscEffect">
+    `NtscEffect` holds every effect parameter as public fields. `NtscEffect::default()` gives you a realistic NTSC signal configuration complete with composite noise, head-switching, chroma blending, and VHS emulation.
+
+    ```rust
+    use ntsc_rs::NtscEffect;
+
+    // Use the built-in defaults for a "real NTSC signal" look.
+    let effect = NtscEffect::default();
+    ```
+
+    You can also tweak individual fields or enable optional sub-settings:
+
+    ```rust
+    use ntsc_rs::NtscEffect;
+    use ntsc_rs::settings::standard::{VHSTapeSpeed, UseField};
+
+    let mut effect = NtscEffect::default();
+
+    // Increase luma smear for a softer look
+    effect.luma_smear = 0.8;
+
+    // Dial up the snow
+    effect.snow_intensity = 0.001;
+
+    // Enable VHS simulation with LP (Long Play) tape speed
+    effect.vhs_settings.enabled = true;
+    effect.vhs_settings.settings.tape_speed = VHSTapeSpeed::LP;
+    ```
+  </Step>
+
+  <Step title="Apply the effect to a pixel buffer">
+    `apply_effect_to_buffer` is the simplest entry point: it accepts a mutable slice of pixels, converts them to YIQ internally, runs all effect passes, and writes the result back in place.
+
+    ```rust
+    use ntsc_rs::{Context, NtscEffect};
+    use ntsc_rs::yiq_fielding::Xrgb; // pixel format marker type
+
+    fn main() {
+        // Create a context (holds thread pool and SIMD detection)
+        let ctx = Context::new();
+
+        // Configure the effect with defaults
+        let effect = NtscEffect::default();
+
+        // Your pixel buffer: width * height * 4 bytes (XRGB u8 layout)
+        let width: usize = 720;
+        let height: usize = 480;
+        let mut pixels: Vec<u8> = vec![128u8; width * height * 4];
+
+        // Apply the effect in-place for frame 0
+        effect.apply_effect_to_buffer::<Xrgb, u8>(
+            &ctx,
+            (width, height),
+            &mut pixels,
+            0,          // frame number (drives temporal noise and field selection)
+            [1.0, 1.0], // scale factor [horizontal, vertical]
+        );
+
+        // `pixels` now contains the processed NTSC frame
+    }
+    ```
+
+    <Note>
+      The type parameters `<Xrgb, u8>` tell the crate how to interpret the raw bytes. `Xrgb` means four bytes per pixel in X-R-G-B order; `u8` is the channel data type. See the [YIQ Fielding](/library/yiq-fielding) page for other supported formats.
+    </Note>
+  </Step>
+</Steps>
+
+## Load Settings from a JSON Preset
+
+Instead of building `NtscEffect` in code, you can deserialize it from a JSON preset file. The `SettingsList` provides the schema needed to parse the flat JSON format used by ntsc-rs and ntscqt.
+
+```rust
+use ntsc_rs::settings::SettingsList;
+
+let settings_list = SettingsList::<ntsc_rs::NtscEffect>::new();
+
+// Read a preset saved from the ntsc-rs GUI (or hand-crafted)
+let json = std::fs::read_to_string("my-preset.json").unwrap();
+
+let effect = settings_list.from_json(&json).unwrap();
+```
+
+<Tip>
+  JSON files that contain a `_composite_preemphasis` key are automatically detected as legacy **ntscqt** presets and are converted on the fly. You do not need to handle this case yourself.
+</Tip>
+
+## Process Multiple Frames Efficiently
+
+`apply_effect_to_buffer` allocates a fresh YIQ buffer on every call. For batch or real-time processing, pre-allocate a `YiqOwned` buffer and reuse it across frames to avoid repeated heap allocations. See the [YIQ Fielding](/library/yiq-fielding) page for the full pattern.

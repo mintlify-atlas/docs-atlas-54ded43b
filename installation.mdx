@@ -1,0 +1,200 @@
+---
+title: "Download and Install ntsc-rs on Windows, macOS, and Linux"
+sidebarTitle: "Installation"
+description: "Download the latest ntsc-rs release and install the standalone app, CLI tool, or plugin on Windows, macOS, or Linux, including GStreamer setup."
+---
+
+All ntsc-rs releases are published on the [GitHub releases page](https://github.com/ntsc-rs/ntsc-rs/releases). Each release includes pre-built binaries for Windows, macOS, and Linux — pick the archive that matches your platform, follow the steps below, and you'll be up and running in minutes. Plugin packages for After Effects, Premiere, and OpenFX hosts are included in the same release.
+
+## Standalone App & CLI
+
+<Tabs>
+  <Tab title="Windows">
+    No additional dependencies are required on Windows. The download is a self-contained `.zip` archive.
+
+    <Steps>
+      <Step title="Download the release archive">
+        Go to the [ntsc-rs releases page](https://github.com/ntsc-rs/ntsc-rs/releases) and download the latest Windows `.zip` file (for example, `ntsc-rs-windows-x86_64.zip`).
+      </Step>
+      <Step title="Extract the archive">
+        Right-click the downloaded `.zip` file and choose **Extract All**, or use a tool like 7-Zip. Extract it to a folder of your choice — for example, `C:\Programs\ntsc-rs`.
+      </Step>
+      <Step title="Run the application">
+        Open the extracted folder and double-click **`ntsc-rs-standalone.exe`** to launch the standalone GUI.
+
+        To use the CLI, open a terminal in the same folder and run:
+
+        ```bat
+        ntsc-rs-cli.exe --help
+        ```
+      </Step>
+    </Steps>
+  </Tab>
+
+  <Tab title="macOS">
+    ntsc-rs is distributed as a `.dmg` disk image or a `.zip` archive on macOS. Because the app is not notarized through the Mac App Store, macOS may ask you to explicitly allow it the first time you open it.
+
+    <Steps>
+      <Step title="Download the release archive">
+        Go to the [ntsc-rs releases page](https://github.com/ntsc-rs/ntsc-rs/releases) and download the latest macOS `.dmg` or `.zip` file.
+      </Step>
+      <Step title="Open or extract the download">
+        - **DMG:** Double-click the `.dmg` to mount it, then drag `ntsc-rs` into your **Applications** folder.
+        - **ZIP:** Double-click to extract, then move the resulting app bundle to **Applications** (optional but recommended).
+      </Step>
+      <Step title="Allow the app in Security & Privacy">
+        The first time you open ntsc-rs, macOS may display a warning that the app is from an unidentified developer. To allow it:
+
+        1. Open **System Settings → Privacy & Security**.
+        2. Scroll down to the Security section and click **Open Anyway** next to the ntsc-rs entry.
+        3. Confirm in the dialog that appears.
+
+        Alternatively, right-click (or Control-click) the app icon and choose **Open** from the context menu to bypass the initial Gatekeeper prompt.
+      </Step>
+      <Step title="Launch the app">
+        Open **ntsc-rs** from your Applications folder (or directly from the extracted location). The CLI binary is bundled inside the app package and can also be invoked from a terminal.
+      </Step>
+    </Steps>
+  </Tab>
+
+  <Tab title="Linux">
+    ntsc-rs is distributed as an `.AppImage` or a plain tarball on Linux. Before running the app you **must** install the required GStreamer packages — without them, video playback and export will not work.
+
+    <Warning>
+      ntsc-rs will **not** work properly on Linux without the GStreamer packages listed below. Install them before launching the application, or you will encounter errors when trying to open or export video files.
+    </Warning>
+
+    <Steps>
+      <Step title="Install GStreamer dependencies">
+        Install the following GStreamer packages using your distribution's package manager:
+
+        - `gstreamer1.0-plugins-base`
+        - `gstreamer1.0-plugins-good`
+        - `gstreamer1.0-plugins-bad`
+        - `gstreamer1.0-plugins-ugly`
+        - `gstreamer1.0-libav`
+
+        **Debian / Ubuntu:**
+
+        ```bash
+        sudo apt install \
+          gstreamer1.0-plugins-base \
+          gstreamer1.0-plugins-good \
+          gstreamer1.0-plugins-bad \
+          gstreamer1.0-plugins-ugly \
+          gstreamer1.0-libav
+        ```
+
+        **Fedora:**
+
+        ```bash
+        sudo dnf install \
+          gstreamer1-plugins-base \
+          gstreamer1-plugins-good \
+          gstreamer1-plugins-bad-free \
+          gstreamer1-plugins-ugly \
+          gstreamer1-libav
+        ```
+
+        For other distributions, install the equivalent packages from your distro's repositories or build GStreamer from source following the [gstreamer-rs instructions](https://lib.rs/crates/gstreamer).
+      </Step>
+      <Step title="Download the release archive">
+        Go to the [ntsc-rs releases page](https://github.com/ntsc-rs/ntsc-rs/releases) and download the latest Linux `.AppImage` or `.tar.gz` file.
+      </Step>
+      <Step title="Make the AppImage executable (AppImage only)">
+        If you downloaded the `.AppImage`, mark it as executable before running it:
+
+        ```bash
+        chmod +x ntsc-rs-x86_64.AppImage
+        ```
+      </Step>
+      <Step title="Run the application">
+        **AppImage:**
+
+        ```bash
+        ./ntsc-rs-x86_64.AppImage
+        ```
+
+        **Tarball:** Extract the archive and run the `ntsc-rs-standalone` binary directly:
+
+        ```bash
+        tar -xzf ntsc-rs-linux-x86_64.tar.gz
+        cd ntsc-rs-linux-x86_64
+        ./ntsc-rs-standalone
+        ```
+
+        To use the CLI:
+
+        ```bash
+        ./ntsc-rs-cli --help
+        ```
+      </Step>
+    </Steps>
+  </Tab>
+</Tabs>
+
+## Plugin Installation
+
+### After Effects & Premiere Pro
+
+The ntsc-rs After Effects plugin is a native `.aex` file that works in both After Effects and Premiere Pro.
+
+<Steps>
+  <Step title="Download the plugin package">
+    From the [releases page](https://github.com/ntsc-rs/ntsc-rs/releases), download the After Effects plugin archive for your platform.
+  </Step>
+  <Step title="Locate the plugins folder">
+    Copy the `.aex` file into your After Effects plug-ins directory:
+
+    | Platform | Default path |
+    |---|---|
+    | Windows | `C:\Program Files\Adobe\Adobe After Effects <version>\Support Files\Plug-ins` |
+    | macOS | `/Applications/Adobe After Effects <version>/Plug-ins` |
+
+    For Premiere Pro, copy the `.aex` file to the equivalent Premiere plug-ins directory:
+
+    | Platform | Default path |
+    |---|---|
+    | Windows | `C:\Program Files\Adobe\Adobe Premiere Pro <version>\Plug-ins` |
+    | macOS | `/Applications/Adobe Premiere Pro <version>/Plug-ins` |
+  </Step>
+  <Step title="Restart the host application">
+    Quit and relaunch After Effects or Premiere Pro. The **ntsc-rs** effect will appear in the Effects panel under its own category.
+  </Step>
+</Steps>
+
+### OpenFX (DaVinci Resolve, Natron, and others)
+
+The ntsc-rs OpenFX plugin is distributed as an `.ofx.bundle` directory, which follows the standard OpenFX installation convention.
+
+<Steps>
+  <Step title="Download the OpenFX plugin package">
+    From the [releases page](https://github.com/ntsc-rs/ntsc-rs/releases), download the OpenFX plugin archive for your platform.
+  </Step>
+  <Step title="Copy the bundle to the OFX plugins folder">
+    Copy the entire `.ofx.bundle` folder to the system-wide OFX plug-ins directory:
+
+    | Platform | Standard OFX path |
+    |---|---|
+    | Windows | `C:\Program Files\Common Files\OFX\Plugins` |
+    | macOS | `/Library/OFX/Plugins` |
+    | Linux | `/usr/OFX/Plugins` |
+  </Step>
+  <Step title="Restart the host application">
+    Quit and relaunch your OFX host (e.g., DaVinci Resolve or Natron). The ntsc-rs effect will appear in the OpenFX plugin browser.
+  </Step>
+</Steps>
+
+<Note>
+  **Building from source:** If you are building ntsc-rs yourself, you must clone the repository with submodules in order to compile the OpenFX plugin, as it depends on the `openfx` repository as a Git submodule:
+
+  ```bash
+  git clone --recurse-submodules https://github.com/ntsc-rs/ntsc-rs.git
+  ```
+
+  If you have already cloned without `--recurse-submodules`, initialise the submodules with:
+
+  ```bash
+  git submodule update --init --recursive
+  ```
+</Note>

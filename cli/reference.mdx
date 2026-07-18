@@ -1,0 +1,158 @@
+---
+title: "ntsc-rs-cli Command Reference and All Flags"
+sidebarTitle: "Reference"
+description: "Complete reference for all ntsc-rs-cli flags: input/output, effect settings, codec selection, scaling, interlacing, and per-codec quality options."
+---
+
+This page is the complete flag reference for `ntsc-rs-cli`. Every option that the binary accepts is listed here, grouped by category, with its type, default value, and a description of its behaviour. For a guided introduction and common usage patterns see the [CLI Overview](/cli/overview).
+
+## Usage
+
+```
+ntsc-rs-cli [OPTIONS] --input <PATH> --output <PATH>
+```
+
+---
+
+## Input / Output
+
+<ParamField path="--input" type="PATH" required>
+  Path to the input media file. Accepts video files (e.g. `.mp4`, `.mkv`) and still images (e.g. `.png`, `.jpg`). Short form: `-i`.
+</ParamField>
+
+<ParamField path="--output" type="PATH" required>
+  Name or path of the file to render to. If the codec is an image sequence, sequential `#` characters in the filename are replaced with the frame number. If no file extension is provided, the correct extension for the chosen codec is appended automatically. Short form: `-o`.
+</ParamField>
+
+<ParamField path="--overwrite" type="flag">
+  Overwrite the output file if it already exists without prompting. Mutually exclusive with `--no-overwrite`. Short form: `-y`.
+</ParamField>
+
+<ParamField path="--no-overwrite" type="flag">
+  Exit immediately without prompting if the output file already exists. Mutually exclusive with `--overwrite`. Short form: `-n`.
+</ParamField>
+
+---
+
+## Effect Settings
+
+<ParamField path="--settings-path" type="PATH">
+  Path to a JSON effect settings preset file, such as one exported from the ntsc-rs GUI. Mutually exclusive with `--settings-json`. Short form: `-p`.
+</ParamField>
+
+<ParamField path="--settings-json" type="JSON">
+  Inline JSON string containing effect settings. Takes precedence over `--settings-path` — the two flags are mutually exclusive. Short form: `-j`.
+
+  Example: `--settings-json '{"luma_smear": 0.8}'`
+
+  See [Effect Settings](/settings/overview) for the full list of accepted JSON keys and their types.
+</ParamField>
+
+<Note>
+  When neither `--settings-path` nor `--settings-json` is provided, the CLI applies the default `NtscEffect` parameters. All JSON keys accepted by these flags correspond directly to `NtscEffect` struct field names documented in [Effect Settings](/settings/overview).
+</Note>
+
+---
+
+## Video Options
+
+<ParamField path="--fps" type="NUMBER" default="30">
+  Framerate to use when the input is a still image. Ignored for video input. Must be a positive integer.
+</ParamField>
+
+<ParamField path="--duration" type="DURATION" default="00:05.00">
+  Duration to use when the input is a still image. Ignored for video input. Accepts clock-style strings such as `3s`, `1m30s`, or `00:00:03`.
+</ParamField>
+
+<ParamField path="--scale" type="LINES">
+  Height in scanlines to resize the input media to before applying the effect. When omitted, the input is not resized. Works for both video and still image input.
+</ParamField>
+
+<ParamField path="--scale-filter" type="nearest | bilinear | bicubic" default="bilinear">
+  Resampling filter to use when `--scale` is set.
+
+  | Value | Description |
+  |---|---|
+  | `nearest` | Nearest-neighbour — sharpest pixels, most aliasing |
+  | `bilinear` | Bilinear interpolation — smooth, fast (default) |
+  | `bicubic` | Bicubic interpolation — highest quality, slightly slower |
+</ParamField>
+
+<ParamField path="--interlace" type="flag">
+  Interlace progressive (non-interlaced) input media before applying the effect. Has no effect on media that is already interlaced. Requires an effect preset whose `use_field` setting supports interlaced output.
+</ParamField>
+
+---
+
+## Codec Settings
+
+<ParamField path="--codec" type="h264 | ffv1 | png" default="h264">
+  Output codec to encode the result with. Short form: `-c`.
+
+  | Value | Container | Notes |
+  |---|---|---|
+  | `h264` | `.mp4` | Lossy; best playback compatibility |
+  | `ffv1` | `.mkv` | Lossless; large file sizes |
+  | `png` | `.png` | Image sequence, or single frame with `--single-frame-time` |
+</ParamField>
+
+<ParamField path="--chroma-subsampling" type="flag">
+  Encode chrominance (colour) information at half the horizontal and vertical resolution of luminance (4:2:0 subsampling). Maximises H.264 playback compatibility when enabled. Also supported by FFV1. Has no effect on PNG output.
+</ParamField>
+
+### H.264 options
+
+These flags only apply when `--codec h264` is used (the default).
+
+<ParamField path="--quality" type="0–50" default="27">
+  Quality factor for H.264 encoding. Higher values produce better quality and larger files. `50` is near-lossless; `0` is the lowest quality.
+</ParamField>
+
+<ParamField path="--encoding-speed" type="0–8" default="5">
+  Encoding speed preset for H.264. `0` is the slowest encoder speed (smallest file, best compression efficiency); `8` is the fastest (larger file, quicker to encode).
+</ParamField>
+
+### FFV1 options
+
+These flags only apply when `--codec ffv1` is used.
+
+<ParamField path="--bit-depth" type="8 | 10 | 12" default="8">
+  Bit depth for FFV1 encoding. Higher bit depths preserve more colour information and are useful for colour-grading workflows downstream.
+</ParamField>
+
+### PNG options
+
+These flags only apply when `--codec png` is used.
+
+<ParamField path="--compression-level" type="0–9" default="6">
+  Compression level for PNG encoding. `0` is fastest with the largest file size; `9` produces the smallest files but takes longer to encode. PNG compression is always lossless regardless of this value.
+</ParamField>
+
+<ParamField path="--single-frame-time" type="TIME">
+  When set and `--codec png` is active, renders a single frame at the specified timestamp instead of a full image sequence. Accepts the same time format as `--duration` (e.g. `2s`, `00:00:02`).
+
+  <Warning>
+    This flag has no effect if the codec is not `png`. The CLI will emit a warning if `--single-frame-time` is passed with any other codec.
+  </Warning>
+</ParamField>
+
+---
+
+## Comprehensive example
+
+The following command scales a video to 480 lines, applies a custom VHS preset, and encodes the result as a 10-bit FFV1 Matroska file:
+
+```bash
+ntsc-rs-cli \
+  --input footage.mp4 \
+  --output out.mkv \
+  --codec ffv1 \
+  --bit-depth 10 \
+  --settings-path vhs-look.json \
+  --scale 480 \
+  --scale-filter bilinear
+```
+
+<Note>
+  All effect parameter keys accepted by `--settings-json` and `--settings-path` match the `NtscEffect` struct field names documented in [Effect Settings](/settings/overview).
+</Note>

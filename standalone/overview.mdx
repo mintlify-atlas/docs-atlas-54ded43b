@@ -1,0 +1,43 @@
+---
+title: "ntsc-rs Standalone Application Overview"
+sidebarTitle: "Overview"
+description: "The ntsc-rs standalone app lets you open video or images, preview the NTSC/VHS effect in real time, and export processed footage with full codec control."
+---
+
+The ntsc-rs standalone application is a native desktop GUI built with [egui/eframe](https://github.com/emilk/egui) and powered by [GStreamer](https://gstreamer.freedesktop.org/) for video decoding and encoding. It gives you a real-time interactive preview of every NTSC and VHS effect parameter while you adjust them, then lets you export the finished result to a high-quality video file or image sequence — all without touching a command line.
+
+## What you can do
+
+- **Open video files and still images** — drag a file onto the window or use **File → Open**. GStreamer supports a wide range of containers and codecs including MP4, MKV, WebM, MOV, and common image formats.
+- **Preview the effect in real time** — every parameter change is reflected immediately in the preview pane. Use the split-screen mode to compare the processed output against the original side-by-side.
+- **Adjust all effect parameters** — the full `NtscEffect` parameter set is exposed in the settings panel, covering composite signal simulation, VHS tape artifacts, noise, chroma processing, head-switching, tracking noise, and more.
+- **Save and load presets** — store your favorite looks as plain JSON files and reload them instantly from the built-in preset browser.
+- **Export processed footage** with your choice of output codec:
+  - **H.264** (`.mp4`) — hardware-compatible, CRF-based quality control
+  - **FFV1** (`.mkv`) — mathematically lossless, ideal for archiving or intermediate files
+  - **PNG sequence** — one `.png` per frame, with configurable compression
+
+## Explore the standalone app
+
+<CardGroup cols={2}>
+  <Card title="Interface" icon="window" href="/standalone/interface">
+    Learn the layout of every panel: preview pane, effect settings, preset browser, render controls, and timeline.
+  </Card>
+  <Card title="Presets" icon="floppy-disk" href="/standalone/presets">
+    Create, rename, import, and share JSON preset files to reuse your favorite effect configurations.
+  </Card>
+  <Card title="Rendering" icon="film" href="/standalone/rendering">
+    Export your processed footage to H.264, FFV1 lossless, or a PNG sequence with full codec control.
+  </Card>
+  <Card title="Installation" icon="download" href="/installation">
+    Install ntsc-rs on Windows, macOS, or Linux, including the GStreamer runtime dependency.
+  </Card>
+</CardGroup>
+
+## Platform support
+
+The standalone application runs on **Windows**, **macOS**, and **Linux**. On Windows and macOS the required GStreamer runtime is bundled with the installer. Linux users must install GStreamer separately before launching the app.
+
+<Note>
+  Linux requires the GStreamer runtime and several plugins to be installed on your system. See the [installation guide](/installation) for the exact packages needed for your distribution.
+</Note>

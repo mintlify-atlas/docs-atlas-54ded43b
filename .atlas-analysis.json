@@ -1,0 +1,101 @@
+{
+  "projectType": "general",
+  "projectName": "ntsc-rs",
+  "projectDescription": "A free, open-source Rust implementation of NTSC/VHS video effects, available as a standalone application, CLI tool, and plugin for After Effects, Premiere, and OpenFX hosts.",
+  "theme": "willow",
+  "primaryColor": "#040404",
+  "lightColor": null,
+  "darkColor": null,
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Getting Started",
+            "pages": [
+              "introduction",
+              "installation"
+            ]
+          },
+          {
+            "group": "Standalone Application",
+            "pages": [
+              "standalone/overview",
+              "standalone/interface",
+              "standalone/presets",
+              "standalone/rendering"
+            ]
+          },
+          {
+            "group": "CLI Tool",
+            "pages": [
+              "cli/overview",
+              "cli/reference"
+            ]
+          },
+          {
+            "group": "Plugins",
+            "pages": [
+              "plugins/after-effects",
+              "plugins/premiere",
+              "plugins/openfx"
+            ]
+          },
+          {
+            "group": "Effect Settings",
+            "pages": [
+              "settings/overview",
+              "settings/luma-chroma",
+              "settings/vhs",
+              "settings/noise",
+              "settings/artifacts"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Rust Library",
+        "groups": [
+          {
+            "group": "Library Guide",
+            "pages": [
+              "library/overview",
+              "library/quickstart",
+              "library/settings",
+              "library/yiq-fielding",
+              "library/features"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Real-time NTSC and VHS video effect emulation in Rust",
+    "Standalone GUI application with GStreamer-based video processing",
+    "CLI tool for batch/headless rendering",
+    "After Effects and Premiere plugin (Windows/macOS)",
+    "OpenFX plugin for compatible video editors",
+    "Highly configurable effect settings with JSON preset support",
+    "Multithreaded processing via Rayon for near-real-time performance",
+    "SIMD-accelerated signal processing",
+    "no_std compatible core library (ntsc-rs crate)"
+  ],
+  "publicApiSurface": [
+    "NtscEffect (main effect settings struct)",
+    "NtscEffect::apply_effect_to_yiq(ctx, yiq, frame_num, scale_factor)",
+    "NtscEffect::apply_effect_to_buffer(ctx, dimensions, input_frame, frame_num, scale_factor)",
+    "Context::new()",
+    "ctx::global()",
+    "YiqOwned::from_strided_buffer()",
+    "YiqView::write_to_strided_buffer()",
+    "SettingsList::from_json(json) -> NtscEffect",
+    "SettingsList::to_json_string(settings) -> String",
+    "UseField, FilterType, LumaLowpass, ChromaLowpass, ChromaDemodulationFilter",
+    "VHSTapeSpeed, VHSSettings, VHSSharpenSettings, VHSEdgeWaveSettings",
+    "FbmNoiseSettings, RingingSettings, HeadSwitchingSettings, TrackingNoiseSettings",
+    "SettingsBlock<T>",
+    "CLI: --input, --output, --settings-path, --settings-json, --codec, --scale, --fps, --duration"
+  ]
+}

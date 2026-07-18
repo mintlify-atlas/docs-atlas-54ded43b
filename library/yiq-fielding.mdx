@@ -1,0 +1,201 @@
+---
+title: "YIQ Color Space and Fielding in the ntsc-rs Crate"
+sidebarTitle: "YIQ Fielding"
+description: "Understand how ntsc-rs uses the YIQ color space and field-based processing. Learn YiqOwned, YiqView, pixel formats, and efficient buffer management."
+---
+
+NTSC uses the **YIQ color space** to transmit color information. ntsc-rs converts all frames to YIQ internally before running any effect passes, and converts them back to your chosen pixel format when writing the result. Understanding this model is the key to using the library efficiently for real-time or batch processing.
+
+## YIQ vs RGB
+
+YIQ separates luminance from chrominance, matching the way the human visual system weights color information:
+
+| Channel | Name | Description |
+|---|---|---|
+| **Y** | Luma | Brightness information (grayscale equivalent) |
+| **I** | In-phase | Orange–blue axis of chroma |
+| **Q** | Quadrature | Green–purple axis of chroma |
+
+The conversion matrix used by ntsc-rs maps `(R, G, B)` to `(Y, I, Q)` according to the standard NTSC coefficients. Because the Y channel carries most of the perceptual detail, the effect pipeline spends most of its processing budget there (composite modulation, noise, filtering), while I and Q receive separate chroma-specific passes.
+
+## The `YiqField` Enum
+
+NTSC video is interlaced: each transmitted frame contains only half the scanlines (a *field*). ntsc-rs models this with the `YiqField` enum, which controls which rows of the input image are copied into the YIQ buffer:
+
+| Variant | Rows processed |
+|---|---|
+| `Upper` | Even-indexed rows (0, 2, 4 …) |
+| `Lower` | Odd-indexed rows (1, 3, 5 …) |
+| `Both` | All rows — no interlacing |
+| `InterleavedUpper` | Upper field first, then lower; both stored in a single buffer in top-half / bottom-half layout |
+| `InterleavedLower` | Lower field first, then upper; same interleaved layout |
+
+The `UseField` setting on `NtscEffect` maps to a `YiqField` at runtime via `UseField::to_yiq_field(frame_num)`. The `Alternating` variant of `UseField` alternates between `Lower` and `Upper` based on whether `frame_num` is even or odd.
+
+## `YiqOwned`: Owning a YIQ Buffer
+
+`YiqOwned` is an owned allocation for a full YIQ frame. It contains four densely-packed `f32` planes (Y, I, Q, and a scratch buffer), sized according to the image dimensions and the chosen `YiqField`.
+
+Create one from an existing pixel buffer:
+
+```rust
+use ntsc_rs::{Context, YiqOwned};
+use ntsc_rs::yiq_fielding::{Xrgb, YiqField};
+
+let ctx = Context::new();
+let (width, height) = (720usize, 480usize);
+let row_bytes = width * 4; // 4 bytes per XRGB pixel (1 byte per channel)
+let pixels: Vec<u8> = vec![128u8; width * height * 4];
+
+let mut yiq = YiqOwned::from_strided_buffer::<Xrgb, u8>(
+    &ctx,
+    &pixels,
+    row_bytes,
+    width,
+    height,
+    YiqField::InterleavedUpper,
+);
+```
+
+You can also size a buffer manually using `YiqView::buf_length_for` and construct a view from raw parts:
+
+```rust
+use ntsc_rs::YiqView;
+use ntsc_rs::yiq_fielding::YiqField;
+
+let field = YiqField::Both;
+let (width, height) = (720usize, 480usize);
+let buf_len = YiqView::buf_length_for((width, height), field);
+let mut buf = vec![0.0f32; buf_len];
+
+let view = YiqView::from_parts(&mut buf, (width, height), field);
+```
+
+## `YiqView`: A Mutable View into a Buffer
+
+`YiqView` is a borrowed, mutable view into a planar YIQ buffer. It exposes four `&mut [f32]` slices — `y`, `i`, `q`, and `scratch` — along with the logical `dimensions: (usize, usize)` and the active `field: YiqField`.
+
+`YiqView` is what `apply_effect_to_yiq` operates on:
+
+```rust
+use ntsc_rs::{YiqOwned, YiqView};
+
+// Convert YiqOwned → YiqView using the From impl
+let mut view = YiqView::from(&mut yiq);
+```
+
+## Pixel Format Marker Types
+
+The `PixelFormat` trait is implemented by zero-sized marker structs. Pass one as a type parameter to `from_strided_buffer`, `set_from_strided_buffer`, and `write_to_strided_buffer` to tell the crate how to read and write your pixel data.
+
+| Type | Layout | Components |
+|---|---|---|
+| `Xrgb` | X, R, G, B | 4 bytes per pixel |
+| `Bgrx` | B, G, R, X | 4 bytes per pixel |
+| `Rgbx` | R, G, B, X | 4 bytes per pixel |
+| `Xbgr` | X, B, G, R | 4 bytes per pixel |
+| `Rgb` | R, G, B | 3 bytes per pixel |
+| `Bgr` | B, G, R | 3 bytes per pixel |
+
+Additionally, `AfterEffectsU16` is a `Normalize`-implementing newtype for Adobe After Effects' internal 16-bit-per-channel format (range 0–32768).
+
+## The `Normalize` Trait
+
+`Normalize` abstracts the per-channel data type so that the same YIQ conversion logic can handle `u8`, `u16`, `i16`, `f32`, and `AfterEffectsU16` buffers without separate code paths. Pass the channel type as the second type parameter:
+
+```rust
+effect.apply_effect_to_buffer::<Xrgb, u8>(...);  // 8-bit XRGB
+effect.apply_effect_to_buffer::<Xrgb, u16>(...); // 16-bit XRGB
+effect.apply_effect_to_buffer::<Xrgb, f32>(...); // float XRGB (0.0–1.0)
+```
+
+## `DeinterlaceMode`
+
+When writing a `YiqView` back to a pixel buffer after processing a field-based (non-`Both`) view, rows that were not stored in the YIQ buffer need to be reconstructed. `DeinterlaceMode` controls how:
+
+| Variant | Behavior |
+|---|---|
+| `Bob` | Interpolate missing rows by averaging the nearest stored rows above and below (line doubling). |
+| `Skip` | Leave missing rows untouched in the destination buffer. |
+
+## `BlitInfo`: Controlling the Copy Region
+
+`BlitInfo` describes a rectangular sub-region copy between the pixel buffer and the YIQ buffer. For full-frame processing use the convenience constructor:
+
+```rust
+use ntsc_rs::yiq_fielding::BlitInfo;
+
+let blit = BlitInfo::from_full_frame(width, height, row_bytes);
+```
+
+For partial-frame updates (e.g. plugin host APIs that give you a render rect), construct `BlitInfo` directly with a `Rect`, destination coordinates, and a `flip_y` flag for y-up coordinate systems.
+
+## Efficient Multi-Frame Processing
+
+`apply_effect_to_buffer` is a convenience wrapper that allocates a new `YiqOwned` buffer on every call. For high-performance video pipelines, pre-allocate a `YiqOwned` buffer once and reuse it across frames to eliminate repeated heap allocations:
+
+```rust
+use ntsc_rs::{Context, NtscEffect, YiqOwned, YiqView};
+use ntsc_rs::yiq_fielding::{Xrgb, BlitInfo, DeinterlaceMode, YiqField};
+use ntsc_rs::settings::standard::UseField;
+
+let ctx = Context::new();
+let effect = NtscEffect::default();
+let (width, height) = (720usize, 480usize);
+let row_bytes = width * 4;
+
+// Allocate once; reuse across all frames
+let field = UseField::InterleavedUpper.to_yiq_field(0);
+let buf_len = YiqView::buf_length_for((width, height), field);
+let mut yiq_data = vec![0.0f32; buf_len];
+
+for frame_num in 0..60usize {
+    let mut pixels: Vec<u8> = get_frame(frame_num); // your video source
+
+    // Determine the correct field for this frame
+    let field = effect.use_field.to_yiq_field(frame_num);
+
+    // Re-use the pre-allocated buffer to build the YiqView
+    let mut view = YiqView::from_parts(&mut yiq_data, (width, height), field);
+
+    // Copy pixels into the YIQ buffer
+    view.set_from_strided_buffer::<Xrgb, u8, _>(
+        &ctx,
+        &pixels,
+        BlitInfo::from_full_frame(width, height, row_bytes),
+        (), // no pixel transform
+    );
+
+    // Apply the effect in-place
+    effect.apply_effect_to_yiq(&ctx, &mut view, frame_num, [1.0, 1.0]);
+
+    // Write the result back to the pixel buffer
+    view.write_to_strided_buffer::<Xrgb, u8, _>(
+        &ctx,
+        &mut pixels,
+        BlitInfo::from_full_frame(width, height, row_bytes),
+        DeinterlaceMode::Bob,
+        (), // no pixel transform
+    );
+
+    output_frame(frame_num, &pixels);
+}
+```
+
+<Note>
+  `apply_effect_to_buffer` is documented as a convenience function for tests. For production multi-frame processing, use `YiqOwned` / `YiqView` directly as shown above to avoid repeated allocations.
+</Note>
+
+## Pixel Transforms
+
+Both `set_from_strided_buffer` and `write_to_strided_buffer` accept an optional `PixelTransform` argument. Pass `()` for no-op, or a closure `|rgb: [f32; 3]| -> [f32; 3]` to apply a color transform (for example, a gamma correction or a custom color grading step) as part of the YIQ conversion:
+
+```rust
+// Apply a 2.2 gamma expansion on the way into the YIQ buffer
+view.set_from_strided_buffer::<Xrgb, f32, _>(
+    &ctx,
+    &pixels,
+    blit,
+    |rgb: [f32; 3]| rgb.map(|v| v.powf(2.2)),
+);
+```

@@ -1,0 +1,91 @@
+---
+title: "Navigate the ntsc-rs Standalone Application Interface"
+sidebarTitle: "Interface"
+description: "Learn the layout of the ntsc-rs GUI: the preview pane, timeline scrubber, effect settings panel, preset browser, and render queue."
+---
+
+The ntsc-rs standalone application is organized into three primary columns: a central **preview pane** that fills most of the window, a **left panel** that switches between effect settings and render settings, and a shared bottom bar for playback and timeline controls. Every part of the UI updates in real time — changing a slider or loading a preset is reflected in the preview immediately, without any manual refresh step.
+
+## Main interface areas
+
+### 1. Preview pane
+
+The large central area displays the current video frame with the NTSC/VHS effect applied. While media is loaded, it shows the processed output; when no file is open it displays a "No media loaded" placeholder.
+
+The preview supports three modes, selectable from the bottom control bar under the **✨ Effect preview** label:
+
+| Mode | Behavior |
+|------|----------|
+| **Enable** | Full-frame effect preview (default) |
+| **Disable** | Shows the original, unprocessed frame |
+| **Split** | Draggable splitscreen divider — processed on one side, original on the other |
+
+You can zoom the preview using the **🔎 Zoom** drag-value or tick the **Fit** checkbox to make the preview always fill the available space. Zoom levels below 1× use linear sampling; at 2× native pixels or above the renderer automatically switches to nearest-neighbor sampling to keep individual pixels crisp.
+
+### 2. Effect settings panel
+
+The left panel's **Effect Settings** tab exposes the complete `NtscEffect` parameter set as interactive controls — sliders for floating-point values, combo boxes for enumerations, and collapsible groups for compound settings such as VHS emulation, composite noise, ringing, head-switching, and tracking noise.
+
+Key controls at the bottom of this panel:
+
+- **Save to…** / **Load from…** — open a system file dialog to write or read a `.json` preset.
+- **📋 Copy** — copies the current settings as a JSON string to the clipboard.
+- **📄 Paste** — opens a text window where you can paste a JSON string and click **Load** to apply it.
+- **Reset** — restores all parameters to their default values.
+
+The **Scale to _N_ lines** control at the top of the panel resizes the video before the effect is applied. This affects both the live preview and the final render, but is not saved as part of a preset. Choose from **Nearest**, **Bilinear**, or **Bicubic** scaling filters.
+
+#### Easy Mode vs. standard mode
+
+The codebase contains an `EasyMode` struct that maps a simplified set of controls — saturation, snow, luma smear, ringing, and high-level VHS sliders — onto the full `NtscEffect` parameter space under the hood. Easy Mode is currently gated behind an experimental flag and is not shown in release builds; the standard full-parameter panel is always active.
+
+### 3. Preset browser
+
+At the bottom of the effect settings panel sits a collapsible **Presets** section. Click the header to expand it. Inside you will find:
+
+- A scrollable file-system tree of all preset `.json` files stored in the ntsc-rs data directory, organized into folders.
+- **Open folder** — opens the presets directory in your system file manager.
+- **Reload** — manually refreshes the listing.
+- **Overwrite** — saves the current settings back to the currently selected preset (enabled only when the settings differ from the loaded preset).
+- **Save as** — creates a new preset with an auto-suggested name (`preset.json`, `preset_1.json`, …); type a name and press Enter or click Save.
+
+Right-clicking any preset or folder in the tree shows a context menu with **Delete** (sends to system trash) and **Rename** options. You can also drop `.json` files directly onto the preset browser panel to install them.
+
+<Tip>
+  Save a preset before experimenting with unfamiliar parameters. You can always click the preset name to restore your last known-good state in one click.
+</Tip>
+
+### 4. Render settings and job controls
+
+Switch the left panel to **Render Settings** to configure export options. From here you can:
+
+- Choose the output **Codec** — H.264, FFV1 (Lossless), or PNG Sequence.
+- Adjust codec-specific quality parameters (CRF, bit depth, compression level).
+- Set or browse for the **Destination file** path.
+- Enable **Interlaced output** (when the effect's *Use field* setting supports it).
+- Click **Render** to add the job to the render queue.
+
+Below the settings, a scrollable **render queue** lists every active and completed render job with a progress bar, ETA, and a close button to dismiss finished entries.
+
+See the [Rendering](/standalone/rendering) page for a full breakdown of codec options.
+
+### 5. Timeline and playback controls
+
+The bottom of the window holds the playback controls and, when a video is loaded, a visual timeline scrubber.
+
+- **▶ / ⏸ button** — toggle play/pause. You can also press **Space** when no text field is focused.
+- **Timecode drag-value** — drag left or right to scrub, or click and type a time in `H:MM:SS.mmm` format.
+- **Timeline bar** — a full-width waveform-style scrubber that lets you click or drag to any frame.
+- **🔊 Volume slider** — adjust playback volume; click the speaker icon to mute/unmute. The pre-mute level is remembered so unmuting restores your previous volume.
+
+The top info bar shows the loaded file's name, resolution, frame rate, and interlace mode. From there you can also **Save frame** or **Copy frame** to capture the current processed still image.
+
+## Opening files
+
+Drag any supported video or image file onto the preview pane (or anywhere in the effect settings panel) to load it. Alternatively use **File → Open** from the menu bar. The window title updates to reflect the loaded file name.
+
+Only one file can be open at a time. Drop a new file to replace the current one, or click the **🗙** button in the top info bar to close it.
+
+<Tip>
+  Drop a preset `.json` file onto the **effect settings** panel (not the preview) to load the preset without opening it as media. Drop it onto the preset browser panel to install it to your presets directory.
+</Tip>

@@ -1,0 +1,155 @@
+---
+title: "VHS Tape Effect Settings in ntsc-rs"
+sidebarTitle: "VHS"
+description: "Configure VHS tape simulation in ntsc-rs: tape speed quality (SP/LP/EP), chroma loss, edge wave distortion, and high-frequency sharpening."
+---
+
+The VHS settings block in ntsc-rs simulates the particular limitations of VHS magnetic tape recording and playback. VHS introduces several characteristic degradations that are distinct from the base NTSC composite signal: bandwidth restrictions that vary by tape speed, random chroma dropouts along scanlines, an optional high-frequency sharpening circuit built into some decks, and the mechanical edge-wave wobble caused by imperfect tape tension. All of these sub-effects are bundled inside a single `SettingsBlock<VHSSettings>`, meaning the entire VHS simulation can be toggled on or off with one switch while preserving all the individual parameter values.
+
+---
+
+## Enabling VHS simulation
+
+<ParamField path="vhs_settings.enabled" type="bool" default="true">
+  Master switch for the VHS emulation block. When `false`, none of the VHS sub-effects (tape speed, chroma loss, sharpen, edge wave) are applied.
+
+  JSON key: `"vhs_settings"`
+</ParamField>
+
+---
+
+## Tape speed
+
+<ParamField path="vhs_settings.settings.tape_speed" type="VHSTapeSpeed enum" default="2 (LP)">
+  Selects the VHS recording speed, which determines the luma and chroma bandwidth cutoff frequencies applied to the signal. Lower tape speeds pack more recording time onto a cassette by reducing signal bandwidth, resulting in softer, lower-quality images.
+
+  | Value | Variant | Luma cutoff | Chroma cutoff | Chroma delay |
+  |-------|---------|-------------|---------------|--------------|
+  | `0` | `NONE` | No filtering | No filtering | — |
+  | `1` | `SP` | 2,400,000 Hz | 320,000 Hz | 4 samples |
+  | `2` | `LP` | 1,900,000 Hz | 300,000 Hz | 5 samples **(default)** |
+  | `3` | `EP` | 1,400,000 Hz | 280,000 Hz | 6 samples |
+
+  JSON key: `"vhs_tape_speed"`
+
+  <Tip>
+  **SP** (Standard Play) is the highest-quality VHS mode — used for rental tapes and carefully recorded material. **LP** (Long Play) doubles the recording time at the cost of noticeable softening. **EP** (Extended Play, sometimes called SLP) triples the recording time and produces the most severely degraded image with heavy luma blur and weak chroma. Setting tape speed to `NONE` (0) disables bandwidth limiting while keeping the rest of the VHS block active.
+  </Tip>
+</ParamField>
+
+---
+
+## Chroma loss
+
+<ParamField path="vhs_settings.settings.chroma_loss" type="f32" default="0.000025">
+  The per-scanline probability that the entire chroma (color) signal is lost, leaving only a grey luma band for that line. This simulates magnetic dropout events where the tape oxide fails to retain color information. Even small values produce occasional color flicker; larger values give the tape a washed-out, heavily worn appearance.
+
+  - **Range:** `0.0` – `1.0` (percentage / logarithmic scale in the GUI)
+  - **JSON key:** `"vhs_chroma_loss"`
+
+  <Note>
+  This value is intentionally very small by default. A value of `0.000025` means roughly 1-in-40,000 chance per scanline — just enough to produce occasional visible flicker without being distracting. To simulate a badly worn tape, try values in the `0.001` – `0.01` range.
+  </Note>
+</ParamField>
+
+---
+
+## VHS sharpening
+
+Some VHS decks included a built-in peaking/sharpening circuit to partially compensate for the bandwidth lost during recording. The `sharpen` sub-block replicates this effect.
+
+<ParamField path="vhs_settings.settings.sharpen.enabled" type="bool" default="true">
+  Enables the VHS sharpening circuit. When disabled, `intensity` and `frequency` are ignored.
+
+  JSON key: `"vhs_sharpen_enabled"`
+</ParamField>
+
+<ParamField path="vhs_settings.settings.sharpen.settings.intensity" type="f32" default="0.25">
+  How aggressively the sharpening filter boosts edges. Higher values produce an obvious "video sharpening" halo around transitions, similar to the enhancement circuits on consumer televisions of the era.
+
+  - **Range:** `0.0` – `5.0`
+  - **JSON key:** `"vhs_sharpen"`
+</ParamField>
+
+<ParamField path="vhs_settings.settings.sharpen.settings.frequency" type="f32" default="1.0">
+  The frequency (relative to the tape speed's luma cutoff frequency) at which the sharpening filter operates. Lower values sharpen broader features; higher values target finer detail. Typically left near `1.0` for a natural result.
+
+  - **Range:** `0.5` – `4.0`
+  - **JSON key:** `"vhs_sharpen_frequency"`
+</ParamField>
+
+---
+
+## Edge wave
+
+The edge wave effect simulates the horizontal waving and skewing that occurs when VHS tape tension is uneven or the mechanical transport is worn. Rows near the top and bottom of the frame are shifted horizontally by a time-varying amount derived from multi-octave noise.
+
+<ParamField path="vhs_settings.settings.edge_wave.enabled" type="bool" default="true">
+  Enables horizontal edge wave distortion. When disabled, no waving is applied.
+
+  JSON key: `"vhs_edge_wave_enabled"`
+</ParamField>
+
+<ParamField path="vhs_settings.settings.edge_wave.settings.intensity" type="f32" default="0.5">
+  The maximum horizontal displacement of the edge wave, in pixels. Small values create a subtle wobble; larger values produce dramatic skewing reminiscent of a misaligned tape deck.
+
+  - **Range:** `0.0` – `20.0`
+  - **JSON key:** `"vhs_edge_wave"`
+</ParamField>
+
+<ParamField path="vhs_settings.settings.edge_wave.settings.speed" type="f32" default="4.0">
+  How quickly the wave pattern evolves over time (frames). Higher values create fast, erratic waving; lower values produce a slow, rolling distortion.
+
+  - **Range:** `0.0` – `10.0`
+  - **JSON key:** `"vhs_edge_wave_speed"`
+</ParamField>
+
+<ParamField path="vhs_settings.settings.edge_wave.settings.frequency" type="f32" default="0.05">
+  The base spatial frequency of the wave pattern along the vertical axis — effectively the "wavelength" of the distortion expressed as a fraction of the frame height. Lower values produce long, sweeping waves; higher values create tighter, more chaotic distortion.
+
+  - **Range:** `0.0` – `0.5`
+  - **JSON key:** `"vhs_edge_wave_frequency"`
+</ParamField>
+
+<ParamField path="vhs_settings.settings.edge_wave.settings.detail" type="i32" default="2">
+  The number of noise octaves used to generate the wave shape. More octaves add finer sub-structure to the wave, creating a more complex and organic-looking distortion. Higher values are slightly more expensive to compute.
+
+  - **Range:** `1` – `5`
+  - **JSON key:** `"vhs_edge_wave_detail"`
+</ParamField>
+
+---
+
+## Example preset (VHS section)
+
+The JSON below shows a complete VHS block configured for a heavily worn EP-speed tape with strong edge wave and occasional color dropout:
+
+```json
+{
+  "version": 1,
+  "vhs_settings": true,
+  "vhs_tape_speed": 3,
+  "vhs_chroma_loss": 0.002,
+  "vhs_sharpen_enabled": true,
+  "vhs_sharpen": 0.5,
+  "vhs_sharpen_frequency": 1.0,
+  "vhs_edge_wave_enabled": true,
+  "vhs_edge_wave": 3.0,
+  "vhs_edge_wave_speed": 5.0,
+  "vhs_edge_wave_frequency": 0.07,
+  "vhs_edge_wave_detail": 3
+}
+```
+
+<Accordion title="Disabling the VHS block entirely">
+Set `"vhs_settings": false` to bypass all VHS processing. The individual sub-values are preserved in the preset and will be restored if you re-enable the block.
+
+```json
+{
+  "version": 1,
+  "vhs_settings": false,
+  "vhs_tape_speed": 1,
+  "vhs_chroma_loss": 0.000025
+}
+```
+</Accordion>

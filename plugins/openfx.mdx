@@ -1,0 +1,143 @@
+---
+title: "Install the ntsc-rs OpenFX Plugin for DaVinci Resolve and More"
+sidebarTitle: "OpenFX"
+description: "The ntsc-rs OpenFX plugin (.ofx.bundle) adds NTSC and VHS effects to any OpenFX-compatible host including DaVinci Resolve, Natron, and Vegas Pro."
+---
+
+OpenFX (OFX) is an open, cross-host plugin standard supported by a wide range of professional video applications. ntsc-rs ships as an `.ofx.bundle` — a self-contained folder that any compliant OFX host can load without any extra runtime or framework. Unlike the Adobe plugin, the OpenFX plugin runs on **Windows, macOS, and Linux**.
+
+<Info>
+  All effect parameters exposed by the OpenFX plugin are identical to those in the standalone application. Presets saved in either place are fully interchangeable.
+</Info>
+
+## Compatible Hosts
+
+The ntsc-rs OpenFX plugin works in any application that supports the OpenFX standard, including:
+
+<CardGroup cols={3}>
+  <Card title="DaVinci Resolve" icon="film">
+    Apply on the Color page or Fusion page
+  </Card>
+  <Card title="Natron" icon="layer-group">
+    Add as a node in the node graph
+  </Card>
+  <Card title="Vegas Pro" icon="video">
+    Apply via the Video FX panel
+  </Card>
+</CardGroup>
+
+Any other OpenFX-compatible host application should also work.
+
+## Download
+
+Download the latest `.ofx.bundle` from the [ntsc-rs GitHub Releases page](https://github.com/ntsc-rs/ntsc-rs/releases). The bundle is a folder (not a single file) — make sure to keep its internal structure intact when copying.
+
+## Installation
+
+<Steps>
+  <Step title="Download the .ofx.bundle">
+    From the [releases page](https://github.com/ntsc-rs/ntsc-rs/releases), download the `ntsc-rs.ofx.bundle` folder for your platform.
+  </Step>
+
+  <Step title="Copy it to the OFX Plugins directory">
+    Place the entire `ntsc-rs.ofx.bundle` folder (do not unpack it) into the standard OFX plug-ins location for your OS:
+
+    <Tabs>
+      <Tab title="Windows">
+        ```
+        C:\Program Files\Common Files\OFX\Plugins\
+        ```
+      </Tab>
+      <Tab title="macOS">
+        ```
+        /Library/OFX/Plugins/
+        ```
+      </Tab>
+      <Tab title="Linux">
+        ```
+        /usr/OFX/Plugins/
+        ```
+      </Tab>
+    </Tabs>
+
+    After copying, the structure should look like:
+
+    ```
+    OFX/Plugins/
+    └── ntsc-rs.ofx.bundle/
+        └── Contents/
+            └── ...
+    ```
+  </Step>
+
+  <Step title="Restart the host application">
+    Quit and relaunch your OFX host so it scans for new plugins on startup.
+  </Step>
+
+  <Step title="Verify the plugin appears">
+    Open the plugin or effect browser in your host application and search for **NTSC-rs**. It is registered under the **Filter** grouping.
+  </Step>
+</Steps>
+
+## Using the Plugin in DaVinci Resolve
+
+<Steps>
+  <Step title="Open the Color or Fusion page">
+    ntsc-rs is available on both the **Color** page (as an OFX node) and the **Fusion** page (as an effect node).
+  </Step>
+
+  <Step title="Find ntsc-rs in the OpenFX panel">
+    On the Color page, open the **OpenFX** panel on the right side. Locate **NTSC-rs** under the **Filter** category, or search for it by name.
+  </Step>
+
+  <Step title="Drag onto a node or clip">
+    Drag the ntsc-rs effect onto a node in the node graph. A new OFX node will be created with the effect applied.
+  </Step>
+
+  <Step title="Adjust parameters in the Inspector">
+    Select the ntsc-rs node and open the **Inspector** panel on the right. All parameters appear as sliders, checkboxes, and dropdowns that you can adjust interactively.
+  </Step>
+</Steps>
+
+<Note>
+  DaVinci Resolve requires that the plugin handles both the `kOfxActionCreateInstance` and `kOfxActionDestroyInstance` actions — ntsc-rs does this, so the controls and rendering will work correctly in Resolve.
+</Note>
+
+## Loading and Saving Presets
+
+The plugin exposes two push-button parameters at the top of its controls in every supported host:
+
+| Button | Action |
+|--------|--------|
+| **Load Preset...** | Opens a file picker to load a `.json` preset and apply all settings at once |
+| **Save Preset...** | Opens a save dialog to write the current parameter state to a `.json` preset file |
+
+## Supported Pixel Formats
+
+The OpenFX plugin supports RGB and RGBA input and output at three bit depths:
+
+| Bit depth | OFX depth token |
+|-----------|----------------|
+| 8-bit per channel | `kOfxBitDepthByte` |
+| 16-bit per channel | `kOfxBitDepthShort` |
+| 32-bit float per channel | `kOfxBitDepthFloat` |
+
+Both RGB and RGBA component layouts are accepted. The plugin requests the full source image region (tiling is disabled) because the NTSC effect must process the entire frame at once.
+
+## sRGB Gamma Correction
+
+The OpenFX plugin exposes an additional **Apply sRGB gamma** checkbox that is not present in the Adobe plugins. When enabled, the plugin linearises the input before processing and re-applies sRGB gamma to the output. Enable this when your OFX host works in a linear light colour space and you want the NTSC effect to operate on gamma-encoded values, as a real NTSC signal would.
+
+## Building from Source
+
+If you are building ntsc-rs from source, the OpenFX plugin requires the OpenFX C headers, which are included as a Git submodule. Clone the repository with submodules to ensure the build succeeds:
+
+```bash
+git clone --recurse-submodules https://github.com/ntsc-rs/ntsc-rs.git
+```
+
+If you have already cloned without `--recurse-submodules`, initialise the submodule manually:
+
+```bash
+git submodule update --init --recursive
+```

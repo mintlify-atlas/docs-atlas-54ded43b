@@ -1,0 +1,219 @@
+---
+title: "Analog Artifact Settings: Head Switching, Ringing, and Tracking"
+sidebarTitle: "Artifacts"
+description: "Simulate VHS and NTSC analog artifacts in ntsc-rs: head-switching glitches, signal ringing, tracking noise bands, and interlacing behavior."
+---
+
+Beyond noise and VHS tape simulation, analog video hardware produced a range of distinctive mechanical and electrical artifacts that were specific to individual components — the read/write heads in a VCR, the servo tracking circuits, and the bandpass characteristics of the signal path. This page documents the settings that simulate these hardware-level artifacts: the horizontal glitch at the bottom of the frame where VCR heads switch, the oscillatory ringing around sharp edges caused by tuned filters, the banded distortion of a misaligned tape track, and the global random seed that governs all stochastic elements.
+
+---
+
+## Random seed
+
+<ParamField path="random_seed" type="i32" default="0">
+  An integer seed for the pseudo-random number generator that drives all stochastic effects in the pipeline — snow, FBM noise, chroma phase noise, chroma loss, edge wave, and tracking noise. Given the same seed and the same input frame, ntsc-rs will produce identical output every time.
+
+  - **Range:** `i32::MIN` – `i32::MAX` (−2,147,483,648 to 2,147,483,647)
+  - **JSON key:** `"random_seed"`
+
+  <Tip>
+  Set `random_seed` to a **fixed non-zero value** when rendering a still image or when you want consistent, repeatable noise patterns across a multi-frame render. Leave it at `0` to use the default behavior, or vary it per frame via automation to produce temporally changing noise.
+  </Tip>
+</ParamField>
+
+---
+
+## Head switching
+
+VHS recorders use two rotating read heads on a drum to scan across the tape. When the deck switches from one head to the other — which happens near the bottom of each frame — a glitch appears in the image. The switching point often falls just below the visible area, but worn transports or misaligned tapes push it into view, producing a characteristic horizontal shift at the bottom of the picture.
+
+<ParamField path="head_switching.enabled" type="bool" default="false">
+  Enables the head-switching artifact. When disabled, no switching glitch is rendered.
+
+  JSON key: `"head_switching"`
+</ParamField>
+
+<ParamField path="head_switching.settings.height" type="i32" default="8">
+  Total height of the switching artifact region, in scanlines. This is the number of lines from the bottom of the frame that are affected by the horizontal shift.
+
+  - **Range:** `0` – `24`
+  - **JSON key:** `"head_switching_height"`
+</ParamField>
+
+<ParamField path="head_switching.settings.offset" type="i32" default="3">
+  How many scanlines of the artifact region are pushed off the bottom of the visible frame. With a non-zero offset, the artifact still exists at the bottom but only partially intrudes into the visible area. Increasing this value moves the glitch further out of view, matching a well-aligned deck where the switching point barely encroaches on the active picture.
+
+  - **Range:** `0` – `24`
+  - **JSON key:** `"head_switching_offset"`
+</ParamField>
+
+<ParamField path="head_switching.settings.horiz_shift" type="f32" default="72.0">
+  The horizontal displacement applied to the affected scanlines, in pixels. Positive values shift rows to the right; negative values shift them to the left. A large value here — combined with a small `height` — is the most characteristic look of real head-switching noise.
+
+  - **Range:** `-100.0` – `100.0`
+  - **JSON key:** `"head_switching_horizontal_shift"`
+</ParamField>
+
+### Mid-line switching
+
+Some VHS decks begin the head switch partway through a scanline rather than at the start of a new line. This creates a brief burst of static at the transition point within a single row.
+
+<ParamField path="head_switching.settings.mid_line.enabled" type="bool" default="false">
+  Enables the mid-line head-switching variant. When enabled, the switching artifact starts at a horizontal position within a scanline rather than at the line boundary.
+
+  JSON key: `"head_switching_start_mid_line"`
+</ParamField>
+
+<ParamField path="head_switching.settings.mid_line.settings.position" type="f32" default="0.95">
+  The horizontal position (0.0 = left edge, 1.0 = right edge) at which the head switch occurs within the scanline. A value close to `1.0` means the switch happens near the end of the line, which is most realistic.
+
+  - **Range:** `0.0` – `1.0` (percentage)
+  - **JSON key:** `"head_switching_mid_line_position"`
+</ParamField>
+
+<ParamField path="head_switching.settings.mid_line.settings.jitter" type="f32" default="0.03">
+  Random frame-to-frame variation in the mid-line switching position. Adds a small horizontal jitter to the transition point, making it look less rigidly mechanical.
+
+  - **Range:** `0.0` – `1.0` (percentage / logarithmic scale in GUI)
+  - **JSON key:** `"head_switching_mid_line_jitter"`
+</ParamField>
+
+---
+
+## Tracking noise
+
+When a VHS tape is played back with the tracking control misadjusted, one or more horizontal bands of noise appear in the picture. These bands contain a mix of signal waving (horizontal distortion), speckled snow, and flat noise — the result of the read head scanning across multiple tape tracks simultaneously.
+
+<ParamField path="tracking_noise.enabled" type="bool" default="false">
+  Enables the tracking noise band. When disabled, no tracking distortion is applied.
+
+  JSON key: `"tracking_noise"`
+</ParamField>
+
+<ParamField path="tracking_noise.settings.height" type="i32" default="12">
+  Height of the tracking noise band in scanlines.
+
+  - **Range:** `0` – `120`
+  - **JSON key:** `"tracking_noise_height"`
+</ParamField>
+
+<ParamField path="tracking_noise.settings.wave_intensity" type="f32" default="15.0">
+  How much the scanlines in the affected band wave back and forth horizontally. This is the amplitude of the horizontal displacement, in pixels. Negative values flip the direction of the wave.
+
+  - **Range:** `-50.0` – `50.0`
+  - **JSON key:** `"tracking_noise_wave_intensity"`
+</ParamField>
+
+<ParamField path="tracking_noise.settings.snow_intensity" type="f32" default="0.025">
+  Frequency (probability) of bright speckle pixels within the tracking noise band. This is the same kind of snow as the global `snow_intensity` setting, but localised to the affected band only.
+
+  - **Range:** `0.0` – `1.0` (logarithmic scale in GUI)
+  - **JSON key:** `"tracking_noise_snow_intensity"`
+</ParamField>
+
+<ParamField path="tracking_noise.settings.snow_anisotropy" type="f32" default="0.25">
+  Directional clustering of the snow within the tracking band. At `0.0` snow is uniformly distributed; at `1.0` it is heavily concentrated in certain rows within the band.
+
+  - **Range:** `0.0` – `1.0` (percentage)
+  - **JSON key:** `"tracking_noise_snow_anisotropy"`
+</ParamField>
+
+<ParamField path="tracking_noise.settings.noise_intensity" type="f32" default="0.25">
+  Intensity of the smooth (non-speckle) noise component within the tracking band — the flat, washed-out signal fill between the snow speckles.
+
+  - **Range:** `0.0` – `1.0` (percentage / logarithmic scale in GUI)
+  - **JSON key:** `"tracking_noise_noise_intensity"`
+</ParamField>
+
+---
+
+## Ringing
+
+Ringing artifacts appear as faint oscillating "echoes" on either side of sharp edges. They are caused by the notch and bandpass filters used throughout the NTSC signal chain resonating at their cutoff frequencies. ntsc-rs simulates this with an additional configurable notch filter applied to the composite signal.
+
+<ParamField path="ringing.enabled" type="bool" default="false">
+  Enables the ringing artifact filter. When disabled, no additional ringing is applied (though some ringing may still be introduced naturally by the notch-based demodulation filter).
+
+  JSON key: `"ringing"`
+</ParamField>
+
+<ParamField path="ringing.settings.frequency" type="f32" default="0.45">
+  The spatial frequency at which the ringing oscillates, expressed as a fraction of the Nyquist limit. Higher values create tighter, faster oscillations closer to the edge; lower values create slower, more spread-out ringing that extends further from the edge.
+
+  - **Range:** `0.0` – `1.0` (percentage)
+  - **JSON key:** `"ringing_frequency"`
+</ParamField>
+
+<ParamField path="ringing.settings.power" type="f32" default="4.0">
+  The order (power) of the notch filter, which controls how far the ringing extends away from an edge. Higher values produce a narrower notch and therefore ringing that decays more quickly with distance from the edge. Lower values allow the ringing to spread further.
+
+  - **Range:** `1.0` – `10.0`
+  - **JSON key:** `"ringing_power"`
+</ParamField>
+
+<ParamField path="ringing.settings.intensity" type="f32" default="4.0">
+  Overall amplitude scale of the ringing artifact. This multiplies the output of the notch filter, controlling how visually prominent the oscillations are.
+
+  - **Range:** `0.0` – `10.0`
+  - **JSON key:** `"ringing_scale"`
+
+  <Warning>
+  The JSON serialization key for `ringing.settings.intensity` is `"ringing_scale"`, not `"ringing_intensity"`. Using the wrong key will silently fall back to the legacy default.
+  </Warning>
+</ParamField>
+
+---
+
+## Example preset (artifacts section)
+
+```json
+{
+  "version": 1,
+  "random_seed": 42,
+  "head_switching": true,
+  "head_switching_height": 8,
+  "head_switching_offset": 3,
+  "head_switching_horizontal_shift": 72.0,
+  "head_switching_start_mid_line": true,
+  "head_switching_mid_line_position": 0.95,
+  "head_switching_mid_line_jitter": 0.03,
+  "tracking_noise": false,
+  "tracking_noise_height": 12,
+  "tracking_noise_wave_intensity": 15.0,
+  "tracking_noise_snow_intensity": 0.025,
+  "tracking_noise_snow_anisotropy": 0.25,
+  "tracking_noise_noise_intensity": 0.25,
+  "ringing": true,
+  "ringing_frequency": 0.45,
+  "ringing_power": 4.0,
+  "ringing_scale": 4.0
+}
+```
+
+<Accordion title="Heavy tracking and head-switching preset">
+This configuration simulates a severely misaligned VHS tape with prominent tracking bands and aggressive head-switching noise:
+
+```json
+{
+  "version": 1,
+  "random_seed": 7,
+  "head_switching": true,
+  "head_switching_height": 16,
+  "head_switching_offset": 1,
+  "head_switching_horizontal_shift": 90.0,
+  "head_switching_start_mid_line": true,
+  "head_switching_mid_line_position": 0.88,
+  "head_switching_mid_line_jitter": 0.08,
+  "tracking_noise": true,
+  "tracking_noise_height": 30,
+  "tracking_noise_wave_intensity": 25.0,
+  "tracking_noise_snow_intensity": 0.08,
+  "tracking_noise_snow_anisotropy": 0.4,
+  "tracking_noise_noise_intensity": 0.5,
+  "ringing": true,
+  "ringing_frequency": 0.4,
+  "ringing_power": 3.0,
+  "ringing_scale": 6.0
+}
+```
+</Accordion>

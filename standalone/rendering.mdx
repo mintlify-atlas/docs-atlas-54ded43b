@@ -1,0 +1,106 @@
+---
+title: "Export and Render Video with ntsc-rs Standalone"
+sidebarTitle: "Rendering"
+description: "Export processed footage from the ntsc-rs standalone app to H.264, FFV1 lossless, or PNG sequence, with full control over codec settings and quality."
+---
+
+Rendering in ntsc-rs processes every frame of your loaded media through the full `NtscEffect` pipeline and writes the output to a new file. The render runs asynchronously in the background using a dedicated GStreamer pipeline, so you can continue adjusting the preview while a job is in progress. Completed and active jobs appear in the render queue below the codec settings.
+
+## Starting a render
+
+<Steps>
+  <Step title="Load your source media">
+    Open a video file or still image via **File → Open** or drag-and-drop onto the preview pane. The source file is not modified.
+  </Step>
+  <Step title="Configure the effect">
+    Adjust the NTSC/VHS parameters in the Effect Settings panel until the preview looks the way you want.
+  </Step>
+  <Step title="Switch to Render Settings">
+    Click the **Render Settings** tab in the left panel to reveal codec and output options.
+  </Step>
+  <Step title="Choose a codec and configure quality">
+    Select **H.264**, **FFV1 (Lossless)**, or **PNG Sequence** from the **Codec** dropdown and set the codec-specific options described below.
+  </Step>
+  <Step title="Set the destination path">
+    Type a file path directly into the **Destination file** field, or click the **📁** browse button. ntsc-rs suggests a default name based on the source filename (e.g. `clip_ntsc.mp4`). For PNG sequences the placeholder `####` in the filename is replaced with the zero-padded frame number.
+  </Step>
+  <Step title="Click Render">
+    The **Render** button is enabled once a source file is loaded and a destination path is set. Click it to add the job to the queue and begin encoding immediately.
+  </Step>
+</Steps>
+
+## Supported output formats
+
+### H.264 (default)
+
+H.264 is the default codec. Output is written to an `.mp4` container using the `x264enc` GStreamer element. It offers the best balance of file size and playback compatibility.
+
+| Setting | Range | Description |
+|---------|-------|-------------|
+| **Quality** | 0–50 | Inverse of the x264 CRF value. 50 produces the highest quality output; 0 produces the smallest file at the lowest quality. Default: 27. |
+| **Encoding speed** | 0–8 | Maps to x264 presets from `veryslow` (0) to `ultrafast` (8). Slower presets compress more efficiently, producing smaller files at equal quality. Default: 5. |
+| **4:2:0 chroma subsampling** | checkbox | Halves the chroma plane resolution, which increases playback compatibility with most devices and players. Enabled by default. |
+
+<Warning>
+  H.264 is a lossy codec even at the highest quality setting (50). Some detail is always discarded during compression. If you need a pixel-perfect copy for further processing, use FFV1 instead.
+</Warning>
+
+### FFV1 (Lossless)
+
+FFV1 is a mathematically lossless codec stored in an `.mkv` (Matroska) container. It uses the `avenc_ffv1` GStreamer element with multi-threaded encoding (16 slices) for faster export.
+
+| Setting | Options | Description |
+|---------|---------|-------------|
+| **Bit depth** | 8-bit / 10-bit / 12-bit | Color depth of the encoded video. Higher bit depths preserve more gradation in subtle color transitions. Default: 8-bit. |
+| **4:2:0 chroma subsampling** | checkbox | Halves the chroma plane resolution, producing smaller files. Disable to keep full 4:4:4 chroma. |
+
+<Tip>
+  Use FFV1 when you plan to do further color grading or compositing after ntsc-rs. Its lossless nature means every re-export starts from a perfect source and there is no generational quality loss.
+</Tip>
+
+### PNG Sequence
+
+PNG Sequence writes one `.png` file per frame into the chosen directory. Filenames follow the pattern you specify in the destination path using `####` as a frame-number placeholder (e.g. `frame_####.png` → `frame_0001.png`, `frame_0002.png`, …).
+
+| Setting | Range | Description |
+|---------|-------|-------------|
+| **Compression level** | 0–9 | PNG deflate compression level. 0 is uncompressed (largest files, fastest encode); 9 is maximum compression (smallest files, slowest encode). Default: 6. |
+
+<Note>
+  PNG is a lossless format, so all compression levels produce identical pixel values. A higher compression level only reduces file size — it does not affect image quality.
+</Note>
+
+PNG sequences do not carry audio. If you need audio in a lossless output, use FFV1.
+
+## Interlace mode
+
+When the effect's **Use field** setting is configured for interleaved output (`Interleaved (upper first)` or `Interleaved (lower first)`), the **Interlaced output** checkbox becomes available in the render settings. Enabling it writes a true interlaced video stream with the correct field order flag (top-field-first or bottom-field-first). This option is not available for PNG sequences.
+
+## Scaling the video before rendering
+
+The **Scale to _N_ lines** control in the effect settings panel resizes the video before the effect is applied. This is useful for matching the ~480-line resolution of real NTSC footage. The scale setting affects both the preview and the final render. Three resizing filters are available:
+
+| Filter | Description |
+|--------|-------------|
+| **Nearest** | Nearest-neighbor (pixelated) scaling. Preserves hard edges but can look blocky. |
+| **Bilinear** | Smooth, fast scaling. Good general-purpose choice. |
+| **Bicubic** | Sharper results than bilinear; approximately 20% slower to compute. |
+
+The scale setting is intentionally excluded from preset files — it is a source-preparation step, not part of the effect itself.
+
+## Rendering still images
+
+When the loaded source is a still image (a single frame rather than a video), the render settings panel shows a **Duration** control. Drag the value or type a time in `H:MM:SS.mmm` format to set how many frames the output video will hold the image for. You can also adjust the frame rate shown in the preview info bar.
+
+To export only a single frame from a video, use the **Save frame** button in the top info bar, which opens a file dialog and renders the current preview frame directly to a `.png` file.
+
+## Render queue
+
+Every job you submit appears in the scrollable render queue below the codec settings. Each entry shows:
+
+- The destination file path.
+- A progress bar with elapsed time and estimated time remaining.
+- A status indicator: **Waiting**, **Rendering**, **Paused**, **Complete**, or **Error**.
+- A **×** close button to dismiss completed or errored jobs.
+
+Jobs are independent GStreamer pipelines and run concurrently. You can queue multiple jobs (for example, an H.264 web export and an FFV1 archive copy at the same time) and they will all encode in parallel.

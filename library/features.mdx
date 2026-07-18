@@ -1,0 +1,114 @@
+---
+title: "Cargo Features for the ntsc-rs Crate"
+sidebarTitle: "Features"
+description: "Configure ntsc-rs Cargo features: std for standard library support, rayon for multithreaded rendering, and libm for no_std math on embedded targets."
+---
+
+The `ntsc-rs` crate supports multiple Cargo features so it can be deployed across a wide range of targets — from server-side batch processing to embedded systems and WASM runtimes. Only `std` is enabled by default.
+
+## Feature Summary
+
+| Feature | Default | Description |
+|---|---|---|
+| `std` | ✅ yes | Enables the standard library, thread-safe global `Context`, and runtime SIMD detection via `OnceLock` |
+| `rayon` | ❌ no | Enables Rayon multithreading for per-scanline parallelism (implies `std`) |
+| `libm` | ❌ no | Uses `libm` for transcendental math operations; enables `no_std` use |
+
+## `std` Feature (Default)
+
+The `std` feature unlocks the standard library integration that most applications need:
+
+- Enables `ctx::global()` — a lazily-initialized, process-global `Context` stored in a `std::sync::OnceLock`.
+- Enables runtime SIMD feature detection via `fearless_simd`'s `Level::new()`, which queries the CPU at startup and selects the best available instruction set (AVX2, SSE4.1, NEON, etc.).
+- Enables `SettingsList::write_json_to_io` for writing presets to any `std::io::Write` destination.
+
+```toml
+# std is included by default — no extra configuration needed
+ntsc-rs = "0.1"
+```
+
+When the `std` feature is active, `Context::new()` initializes as:
+
+```rust
+Context {
+    thread_pool: ThreadPool::new(),
+    level: Level::new(), // runtime SIMD detection
+}
+```
+
+## `rayon` Feature
+
+The `rayon` feature enables multithreaded scanline processing using a [Rayon](https://docs.rs/rayon) thread pool managed internally by ntsc-rs (via `rayon-core`). This feature implies `std`.
+
+Enabling it distributes per-scanline and per-plane filter passes across all available CPU cores, which provides significant throughput gains for large frames or batch processing workloads.
+
+```toml
+ntsc-rs = { version = "0.1", features = ["rayon"] }
+```
+
+<Tip>
+  Rayon multithreading is fully transparent: the same `apply_effect_to_yiq` and `apply_effect_to_buffer` calls automatically use the thread pool when this feature is enabled. No code changes are required.
+</Tip>
+
+<Info>
+  To benchmark single-threaded performance (e.g. to measure per-core throughput or compare filter implementations), pin Rayon to a single thread:
+
+  ```bash
+  RAYON_NUM_THREADS=1 cargo bench --bench filter_profile
+  ```
+</Info>
+
+## `libm` Feature (no_std)
+
+The `libm` feature swaps out transcendental math functions (`sin`, `cos`, `exp2`, etc.) for their `libm` equivalents via the [`core_maths`](https://docs.rs/core_maths) crate. This removes the dependency on the `std` math functions and enables the crate to compile in `#![no_std]` environments.
+
+```toml
+ntsc-rs = { version = "0.1", default-features = false, features = ["libm"] }
+```
+
+In your crate root:
+
+```rust
+#![no_std]
+extern crate alloc;
+
+use ntsc_rs::{Context, NtscEffect};
+use ntsc_rs::yiq_fielding::Xrgb;
+```
+
+<Warning>
+  Without the `std` feature, `ctx::global()` is not available — you must create and manage your own `Context` instance. Additionally, runtime SIMD detection is disabled; `Context::new()` will use `Level::baseline()` (scalar fallback) instead of `Level::new()`. To take advantage of hardware SIMD in a `no_std` environment, you would need to supply a pre-detected `Level` manually, which requires unsafe code outside the public API.
+</Warning>
+
+When `libm` is enabled without `std`, the `Context` initializes as:
+
+```rust
+Context {
+    thread_pool: ThreadPool::new(),
+    level: Level::baseline(), // no runtime detection; scalar fallback
+}
+```
+
+## SIMD Acceleration
+
+Regardless of which feature combination you choose, the crate uses [`fearless_simd`](https://docs.rs/fearless_simd) for portable, safe SIMD. The `dispatch!` macro selects the widest SIMD width available at the detected level:
+
+- **AVX2** — 256-bit f32 vectors (8 lanes), best on modern x86-64
+- **SSE4.1** — 128-bit f32 vectors (4 lanes), widely available on x86-64
+- **NEON** — 128-bit f32 vectors (4 lanes), standard on AArch64
+- **Scalar fallback** — used when `std` is unavailable or no SIMD is detected
+
+SIMD is used in the IIR filter inner loop (processing multiple rows simultaneously), the chroma demodulation loop, and the RGB ↔ YIQ pixel conversion. The number of rows processed in parallel per SIMD call is tuned per architecture (8 rows on non-WASM targets, 6 on WASM).
+
+## Feature Combinations at a Glance
+
+```toml
+# Default: std only
+ntsc-rs = "0.1"
+
+# Multithreaded (recommended for desktop/server)
+ntsc-rs = { version = "0.1", features = ["rayon"] }
+
+# Embedded / WASM (no_std, scalar math)
+ntsc-rs = { version = "0.1", default-features = false, features = ["libm"] }
+```

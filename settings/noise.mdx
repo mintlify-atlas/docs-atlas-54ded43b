@@ -1,0 +1,207 @@
+---
+title: "Noise Settings: Snow, Luma, Chroma, and Phase in ntsc-rs"
+sidebarTitle: "Noise"
+description: "Configure all noise types in ntsc-rs: composite FBM noise, luma noise, chroma noise, snow intensity, chroma phase noise, and phase error."
+---
+
+Analog video was never truly silent — every stage of the signal chain from camera to tape to television introduced its own characteristic noise. ntsc-rs models several distinct noise types that each affect a different point in the composite pipeline, producing layered degradation that feels authentically analog. Understanding where each type is injected and how its parameters interact helps you craft presets that range from gently textured to severely noisy.
+
+---
+
+## FBM noise overview
+
+Three of the noise settings — `composite_noise`, `luma_noise`, and `chroma_noise` — use **Fractional Brownian Motion (FBM)** noise, a technique that sums multiple octaves of smooth noise to produce a self-similar, organic texture. Each of these blocks shares the same `FbmNoiseSettings` sub-structure:
+
+```rust
+pub struct FbmNoiseSettings {
+    pub frequency: f32,   // base spatial frequency of the noise
+    pub intensity: f32,   // amplitude / strength of the noise
+    pub detail: i32,      // number of octaves
+}
+```
+
+The three FBM blocks differ in *where* the noise is injected:
+
+| Block | Injection point | Character |
+|-------|----------------|-----------|
+| `composite_noise` | Added to the composite NTSC waveform before demodulation | Affects both luma and chroma together; creates the characteristic "static" look |
+| `luma_noise` | Added to the decoded luma (Y) channel | Affects brightness only; useful for fine grain without color noise |
+| `chroma_noise` | Added to the decoded chroma (I/Q) channels | Affects color only; produces color smearing and chroma grain |
+
+---
+
+## Composite noise
+
+<ParamField path="composite_noise.enabled" type="bool" default="true">
+  Enables the composite signal noise block. When disabled, no FBM noise is injected into the composite waveform.
+
+  JSON key: `"composite_noise"`
+</ParamField>
+
+<ParamField path="composite_noise.settings.intensity" type="f32" default="0.05">
+  Amplitude of the composite noise. Because this noise is applied before demodulation, it contaminates both the luma and chroma channels and produces the classic "snowy TV" texture.
+
+  - **Range:** `0.0` – `1.0` (percentage / logarithmic scale in GUI)
+  - **JSON key:** `"composite_noise_intensity"`
+</ParamField>
+
+<ParamField path="composite_noise.settings.frequency" type="f32" default="0.5">
+  Base spatial frequency of the noise pattern, expressed as a fraction of the frame width. Lower values produce larger, blotchy noise grain; higher values produce finer speckles.
+
+  - **Range:** `0.0` – `1.0`
+  - **JSON key:** `"composite_noise_frequency"`
+</ParamField>
+
+<ParamField path="composite_noise.settings.detail" type="i32" default="1">
+  Number of FBM octaves. Each additional octave adds a finer layer of noise on top of the previous one, increasing complexity and perceptual richness. Higher values are slightly more expensive.
+
+  - **Range:** `1` – `5`
+  - **JSON key:** `"composite_noise_detail"`
+</ParamField>
+
+---
+
+## Luma noise
+
+<ParamField path="luma_noise.enabled" type="bool" default="true">
+  Enables the luma-channel noise block. Injected after composite demodulation, so it only affects brightness — color is unaffected.
+
+  JSON key: `"luma_noise"`
+</ParamField>
+
+<ParamField path="luma_noise.settings.intensity" type="f32" default="0.01">
+  Amplitude of the luma noise. Because this operates on the already-decoded luma signal, even moderate values can cause significant brightness grain. Useful for adding high-frequency film-grain-like texture without introducing color noise.
+
+  - **Range:** `0.0` – `1.0` (percentage / logarithmic scale in GUI)
+  - **JSON key:** `"luma_noise_intensity"`
+</ParamField>
+
+<ParamField path="luma_noise.settings.frequency" type="f32" default="0.5">
+  Base spatial frequency of the luma noise grain.
+
+  - **Range:** `0.0` – `1.0`
+  - **JSON key:** `"luma_noise_frequency"`
+</ParamField>
+
+<ParamField path="luma_noise.settings.detail" type="i32" default="1">
+  Number of FBM octaves for the luma noise.
+
+  - **Range:** `1` – `5`
+  - **JSON key:** `"luma_noise_detail"`
+</ParamField>
+
+---
+
+## Chroma noise
+
+<ParamField path="chroma_noise.enabled" type="bool" default="true">
+  Enables the chroma-channel noise block. Applied after demodulation to the I and Q color channels, producing color grain and smearing without affecting luma.
+
+  JSON key: `"chroma_noise"`
+</ParamField>
+
+<ParamField path="chroma_noise.settings.intensity" type="f32" default="0.1">
+  Amplitude of the chroma noise. Color noise is perceptually stronger than luma noise at the same amplitude, so the default intensity is higher to achieve a visible but subtle effect.
+
+  - **Range:** `0.0` – `1.0` (percentage / logarithmic scale in GUI)
+  - **JSON key:** `"chroma_noise_intensity"`
+</ParamField>
+
+<ParamField path="chroma_noise.settings.frequency" type="f32" default="0.05">
+  Base spatial frequency of the chroma noise. The default is much lower than the luma/composite defaults because color noise looks most natural as larger blobs rather than fine grain.
+
+  - **Range:** `0.0` – `0.5`
+  - **JSON key:** `"chroma_noise_frequency"`
+</ParamField>
+
+<ParamField path="chroma_noise.settings.detail" type="i32" default="2">
+  Number of FBM octaves for the chroma noise.
+
+  - **Range:** `1` – `5`
+  - **JSON key:** `"chroma_noise_detail"`
+</ParamField>
+
+---
+
+## Snow
+
+Snow noise models the random, isolated bright speckles ("snow") seen on analog TV signals affected by weak RF reception or magnetic dropout events.
+
+<ParamField path="snow_intensity" type="f32" default="0.00025">
+  Controls how frequently bright speckle pixels appear in the image. This value is the per-pixel probability of a snow event. Very small values are usually sufficient — even `0.001` produces noticeable snow.
+
+  - **Range:** `0.0` – `100.0` (logarithmic scale in GUI)
+  - **JSON key:** `"snow_intensity"`
+</ParamField>
+
+<ParamField path="snow_anisotropy" type="f32" default="0.5">
+  Controls whether snow speckles are distributed uniformly across the image (`0.0`) or clustered in certain horizontal rows (`1.0`). A value of `0.5` produces a mix: most frames look uniform, but occasionally a scanline is hit harder than others, which is closer to real analog behavior.
+
+  - **Range:** `0.0` – `1.0` (percentage)
+  - **JSON key:** `"snow_anisotropy"`
+</ParamField>
+
+---
+
+## Chroma phase noise
+
+<ParamField path="chroma_phase_noise_intensity" type="f32" default="0.001">
+  Applies random per-scanline variation to the phase of the chroma subcarrier, shifting the hue of individual lines by a small random amount each frame. This simulates imperfect color burst synchronization in consumer VCRs and tuners — the result is a subtle, flickering hue instability that varies line by line.
+
+  - **Range:** `0.0` – `1.0` (percentage / logarithmic scale in GUI)
+  - **JSON key:** `"chroma_phase_noise_intensity"`
+
+  <Note>
+  In Easy Mode, this parameter is mapped differently: the Easy Mode slider value is multiplied by `0.5` before being written to `chroma_phase_noise_intensity` in the underlying `NtscEffect`.
+  </Note>
+</ParamField>
+
+---
+
+## Example preset (noise section)
+
+```json
+{
+  "version": 1,
+  "composite_noise": true,
+  "composite_noise_intensity": 0.05,
+  "composite_noise_frequency": 0.5,
+  "composite_noise_detail": 1,
+  "luma_noise": true,
+  "luma_noise_intensity": 0.01,
+  "luma_noise_frequency": 0.5,
+  "luma_noise_detail": 1,
+  "chroma_noise": true,
+  "chroma_noise_intensity": 0.1,
+  "chroma_noise_frequency": 0.05,
+  "chroma_noise_detail": 2,
+  "snow_intensity": 0.00025,
+  "snow_anisotropy": 0.5,
+  "chroma_phase_noise_intensity": 0.001
+}
+```
+
+<Accordion title="Heavy noise preset example">
+This configuration produces aggressive noise consistent with a severely degraded VHS dub or poor RF reception:
+
+```json
+{
+  "version": 1,
+  "composite_noise": true,
+  "composite_noise_intensity": 0.25,
+  "composite_noise_frequency": 0.3,
+  "composite_noise_detail": 3,
+  "luma_noise": true,
+  "luma_noise_intensity": 0.08,
+  "luma_noise_frequency": 0.6,
+  "luma_noise_detail": 2,
+  "chroma_noise": true,
+  "chroma_noise_intensity": 0.35,
+  "chroma_noise_frequency": 0.08,
+  "chroma_noise_detail": 2,
+  "snow_intensity": 0.005,
+  "snow_anisotropy": 0.7,
+  "chroma_phase_noise_intensity": 0.015
+}
+```
+</Accordion>

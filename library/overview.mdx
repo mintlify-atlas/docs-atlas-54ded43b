@@ -1,0 +1,73 @@
+---
+title: "ntsc-rs Rust Crate: Embed NTSC Effects in Your Application"
+sidebarTitle: "Overview"
+description: "The ntsc-rs Rust crate provides the core NTSC and VHS effect engine as a library. It supports no_std, optional Rayon threading, and SIMD acceleration."
+---
+
+The `ntsc-rs` crate exposes the full NTSC and VHS effect engine as a Rust library, so you can apply authentic analog video degradation directly inside your own programs. Whether you're building a video processing tool, a game shader pre-processor, or a creative effects pipeline, `ntsc-rs` gives you the same engine that powers the ntsc-rs desktop application—without any GUI overhead.
+
+## Key Features
+
+- **`no_std` compatible** — the crate's `lib.rs` is annotated `#![no_std]` and only pulls in `std` when the `std` feature is enabled, making it usable in embedded and WASM environments.
+- **Optional Rayon multithreading** — enable the `rayon` feature to distribute per-scanline work across all CPU cores with minimal configuration.
+- **SIMD acceleration via `fearless_simd`** — runtime dispatch selects the best available SIMD level (AVX2, SSE4, NEON, etc.) with a safe scalar fallback.
+- **JSON preset serialization** — load and save effect configurations using the same JSON format understood by the ntsc-rs GUI and legacy ntscqt presets.
+- **Flexible pixel formats** — built-in support for 8-bit XRGB/BGRX, standard RGB/BGR, 16-bit unsigned, and Adobe After Effects' internal 16-bit format.
+
+## Public Modules
+
+The three modules that form the public API surface are:
+
+| Module | Purpose |
+|---|---|
+| `ctx` | Holds the `Context` struct (thread pool + SIMD level token) and the `global()` helper |
+| `settings` | All effect parameters: `NtscEffect`, `SettingsBlock`, `SettingsList`, serialization |
+| `yiq_fielding` | YIQ color space conversion, pixel format traits, and frame buffer management |
+
+## Main Re-exports
+
+`use ntsc_rs::` gives you direct access to three primary types:
+
+- **`Context`** — long-lived handle that owns the thread pool and the detected SIMD feature level. Create one per application lifetime or use `ctx::global()`.
+- **`NtscEffect`** — the complete set of NTSC/VHS effect parameters. All fields are public; start from `NtscEffect::default()` and tweak from there.
+- **`YiqOwned`** / **`YiqView`** — owned and borrowed YIQ planar buffers used when processing frames manually for maximum performance.
+
+## Add to Your Project
+
+Add the crate with default features (includes `std`):
+
+```toml
+[dependencies]
+ntsc-rs = "0.1"
+```
+
+To also enable Rayon multithreading:
+
+```toml
+[dependencies]
+ntsc-rs = { version = "0.1", features = ["rayon"] }
+```
+
+For `no_std` targets (embedded, WASM):
+
+```toml
+[dependencies]
+ntsc-rs = { version = "0.1", default-features = false, features = ["libm"] }
+```
+
+## Explore the Library
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/library/quickstart">
+    Add the dependency, create a Context, and apply your first effect in minutes.
+  </Card>
+  <Card title="Settings" icon="sliders" href="/library/settings">
+    Learn how to configure NtscEffect fields, use SettingsBlock, and serialize presets to JSON.
+  </Card>
+  <Card title="YIQ Fielding" icon="film" href="/library/yiq-fielding">
+    Understand the YIQ color space, field-based processing, and efficient buffer reuse across frames.
+  </Card>
+  <Card title="Cargo Features" icon="puzzle-piece" href="/library/features">
+    Choose between std, Rayon, and libm features for your deployment target.
+  </Card>
+</CardGroup>

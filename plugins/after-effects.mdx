@@ -1,0 +1,99 @@
+---
+title: "Install and Use the ntsc-rs After Effects Plugin"
+sidebarTitle: "After Effects"
+description: "The ntsc-rs After Effects plugin (.aex) applies NTSC and VHS effects natively in After Effects on Windows and macOS, with full parameter control inside AE."
+---
+
+The ntsc-rs After Effects plugin is a native effect that integrates directly into After Effects' effects panel, giving you full access to every NTSC and VHS parameter without leaving the application. Because the plugin uses the same underlying effect engine as the ntsc-rs standalone app, any preset you create in one context works seamlessly in the other.
+
+<Warning>
+  The After Effects plugin is compiled only for **Windows and macOS**. Linux is not supported for the `.aex` plugin format.
+</Warning>
+
+## Download
+
+Download the latest `.aex` file from the [ntsc-rs GitHub Releases page](https://github.com/ntsc-rs/ntsc-rs/releases). Grab the asset whose name includes `ae` or `after-effects` for your platform (Windows or macOS).
+
+## Installation
+
+<Steps>
+  <Step title="Download the .aex file">
+    From the [releases page](https://github.com/ntsc-rs/ntsc-rs/releases), download the `.aex` binary for your operating system.
+  </Step>
+
+  <Step title="Copy it to the After Effects Plug-ins folder">
+    Place the `.aex` file in the correct plug-ins directory for your platform:
+
+    <Tabs>
+      <Tab title="Windows">
+        ```
+        C:\Program Files\Adobe\Adobe After Effects <version>\Support Files\Plug-ins\
+        ```
+
+        Replace `<version>` with your installed version, e.g. `Adobe After Effects 2025`.
+      </Tab>
+      <Tab title="macOS">
+        The recommended location is the shared Adobe MediaCore folder so the plugin is also available in Premiere Pro:
+
+        ```
+        /Library/Application Support/Adobe/Common/Plug-ins/<version>/MediaCore/
+        ```
+
+        Alternatively, you can install it directly into After Effects' own plug-ins folder:
+
+        ```
+        /Applications/Adobe After Effects <version>/Plug-ins/
+        ```
+      </Tab>
+    </Tabs>
+  </Step>
+
+  <Step title="Restart After Effects">
+    Quit and relaunch After Effects so it scans for new plug-ins on startup.
+  </Step>
+
+  <Step title="Locate the effect">
+    In the **Effects & Presets** panel, search for **ntsc-rs**, or navigate to:
+
+    ```
+    Effect > Video > ntsc-rs
+    ```
+  </Step>
+</Steps>
+
+## Applying the Effect
+
+Apply ntsc-rs to a layer just like any other After Effects effect — drag it from the Effects & Presets panel onto your layer, or double-click it while your target layer is selected.
+
+All `NtscEffect` parameters appear as standard AE effect controls in the **Effect Controls** panel. Every slider, checkbox, and dropdown maps directly to the same parameter you would find in the standalone application.
+
+<Tip>
+  Apply ntsc-rs to an **Adjustment Layer** to affect every layer beneath it in the composition simultaneously, without touching individual source layers.
+</Tip>
+
+### Keyframing Parameters
+
+Because every parameter is exposed as a native AE effect control, you can keyframe any of them for animation. Click the stopwatch icon next to a parameter to enable keyframing, then set values at different points on the timeline as usual.
+
+## Loading and Saving Presets
+
+The Effect Controls panel includes two dedicated buttons at the top of the ntsc-rs controls:
+
+| Button | Action |
+|--------|--------|
+| **Load Preset...** | Opens a file picker to load a `.json` preset file and apply all settings at once |
+| **Save Preset...** | Opens a save dialog to write the current parameter state to a `.json` preset file |
+
+Presets saved from the standalone app or from another plugin host are fully compatible — they share the same `.json` format.
+
+## Supported Bit Depths
+
+ntsc-rs supports all standard After Effects pixel formats:
+
+| Bit depth | Internal format |
+|-----------|----------------|
+| 8-bit per channel | `ARGB32` / `BGRA32` |
+| 16-bit per channel | `ARGB64` (After Effects scaled 16-bit) |
+| 32-bit float per channel | `ARGB128` |
+
+You can switch the project color depth in **File > Project Settings** and the plugin will render at the chosen depth automatically.

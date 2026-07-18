@@ -1,0 +1,191 @@
+---
+title: "Configure NtscEffect Settings in Rust"
+sidebarTitle: "Settings"
+description: "Learn how to construct, modify, and serialize NtscEffect settings in Rust, including JSON import/export and the SettingsBlock pattern for optional sub-settings."
+---
+
+All effect parameters live in the `NtscEffect` struct. This page covers how to construct and modify those parameters programmatically, how to use the `SettingsBlock` pattern for optional sub-settings, and how to serialize and deserialize presets to and from JSON.
+
+## The `NtscEffect` Struct
+
+`NtscEffect` is declared as `#[non_exhaustive]` with all public fields, and it derives `Clone`, `Debug`, and `PartialEq`. Every aspect of the NTSC and VHS simulation is controlled through its fields:
+
+```rust
+use ntsc_rs::NtscEffect;
+use ntsc_rs::settings::standard::{
+    UseField, FilterType, LumaLowpass, ChromaLowpass,
+    ChromaDemodulationFilter, PhaseShift,
+};
+use ntsc_rs::settings::SettingsBlock;
+
+// All fields are public and directly assignable
+let mut effect = NtscEffect::default();
+
+effect.random_seed = 42;
+effect.use_field = UseField::InterleavedUpper;
+effect.filter_type = FilterType::Butterworth;
+effect.input_luma_filter = LumaLowpass::Notch;
+effect.chroma_lowpass_in = ChromaLowpass::Full;
+effect.chroma_demodulation = ChromaDemodulationFilter::Notch;
+effect.luma_smear = 0.5;
+effect.composite_sharpening = 1.0;
+effect.video_scanline_phase_shift = PhaseShift::Degrees180;
+effect.video_scanline_phase_shift_offset = 0;
+effect.snow_intensity = 0.00025;
+effect.snow_anisotropy = 0.5;
+effect.chroma_phase_noise_intensity = 0.001;
+effect.chroma_phase_error = 0.0;
+effect.chroma_delay_horizontal = 0.0;
+effect.chroma_delay_vertical = 0;
+effect.chroma_vert_blend = true;
+effect.chroma_lowpass_out = ChromaLowpass::Full;
+```
+
+`NtscEffect::default()` is tuned to produce a realistic NTSC signal. It enables composite noise, luma noise, chroma noise, head-switching, VHS emulation (LP tape speed), and chroma vertical blending. Use it as the starting point for any preset.
+
+## NtscEffect Field Reference
+
+The table below lists every top-level field and its type.
+
+| Field | Type | Default |
+|---|---|---|
+| `random_seed` | `i32` | `0` |
+| `use_field` | `UseField` | `InterleavedUpper` |
+| `filter_type` | `FilterType` | `Butterworth` |
+| `input_luma_filter` | `LumaLowpass` | `Notch` |
+| `chroma_lowpass_in` | `ChromaLowpass` | `Full` |
+| `chroma_demodulation` | `ChromaDemodulationFilter` | `Notch` |
+| `luma_smear` | `f32` | `0.5` |
+| `composite_sharpening` | `f32` | `1.0` |
+| `video_scanline_phase_shift` | `PhaseShift` | `Degrees180` |
+| `video_scanline_phase_shift_offset` | `i32` | `0` |
+| `head_switching` | `SettingsBlock<HeadSwitchingSettings>` | enabled |
+| `tracking_noise` | `SettingsBlock<TrackingNoiseSettings>` | enabled |
+| `composite_noise` | `SettingsBlock<FbmNoiseSettings>` | enabled |
+| `ringing` | `SettingsBlock<RingingSettings>` | enabled |
+| `luma_noise` | `SettingsBlock<FbmNoiseSettings>` | enabled |
+| `chroma_noise` | `SettingsBlock<FbmNoiseSettings>` | enabled |
+| `snow_intensity` | `f32` | `0.00025` |
+| `snow_anisotropy` | `f32` | `0.5` |
+| `chroma_phase_noise_intensity` | `f32` | `0.001` |
+| `chroma_phase_error` | `f32` | `0.0` |
+| `chroma_delay_horizontal` | `f32` | `0.0` |
+| `chroma_delay_vertical` | `i32` | `0` |
+| `vhs_settings` | `SettingsBlock<VHSSettings>` | enabled |
+| `chroma_vert_blend` | `bool` | `true` |
+| `chroma_lowpass_out` | `ChromaLowpass` | `Full` |
+| `scale` | `SettingsBlock<ScaleSettings>` | disabled |
+
+## The `SettingsBlock<T>` Pattern
+
+Several groups of related settings are wrapped in `SettingsBlock<T>`, which combines an `enabled: bool` toggle with a `settings: T` value containing the inner parameters. This is the library's equivalent of `Option<T>`, but it always retains the inner settings values even when disabled, so re-enabling a group restores the previous configuration.
+
+```rust
+use ntsc_rs::settings::SettingsBlock;
+use ntsc_rs::settings::standard::VHSTapeSpeed;
+
+let mut effect = ntsc_rs::NtscEffect::default();
+
+// Enable the VHS sub-settings
+effect.vhs_settings.enabled = true;
+
+// Disable VHS without losing the inner settings
+effect.vhs_settings.enabled = false;
+
+// Read the inner settings only if enabled
+if let Some(vhs) = effect.vhs_settings.as_option() {
+    println!("Tape speed: {:?}", vhs.tape_speed);
+}
+
+// Set individual fields inside an always-present sub-block
+effect.vhs_settings.settings.tape_speed = VHSTapeSpeed::SP;
+effect.vhs_settings.settings.chroma_loss = 0.0001;
+```
+
+`SettingsBlock<T>` also implements conversions to and from `Option<T>`:
+
+```rust
+use ntsc_rs::settings::SettingsBlock;
+use ntsc_rs::settings::standard::RingingSettings;
+
+// From Option<T> — disabled block retains T::default() for its settings
+let block: SettingsBlock<RingingSettings> = Some(RingingSettings::default()).into();
+assert!(block.enabled);
+
+// Into Option<T>
+let opt: Option<RingingSettings> = block.into();
+assert!(opt.is_some());
+```
+
+## JSON Serialization with `SettingsList`
+
+`SettingsList<NtscEffect>` knows the full schema of all settings—their names, types, and valid ranges. It can serialize an `NtscEffect` to a JSON string and parse one back.
+
+```rust
+use ntsc_rs::settings::SettingsList;
+
+let settings_list = SettingsList::<ntsc_rs::NtscEffect>::new();
+let effect = ntsc_rs::NtscEffect::default();
+
+// Serialize to a JSON string
+let json = settings_list.to_json_string(&effect).unwrap();
+println!("{}", json);
+
+// Deserialize from a JSON string
+let loaded = settings_list.from_json(&json).unwrap();
+assert_eq!(effect, loaded);
+```
+
+If you need to write the JSON to an already-open file or a `fmt::Write` destination, use the lower-level methods:
+
+```rust
+// Write to any std::io::Write (requires std feature)
+settings_list.write_json_to_io(&effect, &mut file).unwrap();
+
+// Write to any fmt::Write
+let mut buf = String::new();
+settings_list.write_json_to_fmt(&effect, &mut buf).unwrap();
+```
+
+<Note>
+  Enum fields (such as `UseField`, `VHSTapeSpeed`, `ChromaLowpass`) are serialized as their integer discriminant values in JSON, not as strings. When parsing, values are clamped to the valid range for numeric settings and ignored if unrecognized for enum settings.
+</Note>
+
+<Tip>
+  JSON files saved by the legacy **ntscqt** application contain a `_composite_preemphasis` key. `SettingsList::from_json` detects this automatically and converts the ntscqt parameters to their ntsc-rs equivalents. You do not need to do anything special to support these files.
+</Tip>
+
+## Dynamic Settings Introspection
+
+`SettingsList` also exposes a `setting_descriptors` field and an `all_descriptors()` iterator for building dynamic UIs or inspecting what settings exist at runtime. Each `SettingDescriptor` has a `label`, an optional `description`, a `kind` (the `SettingKind` enum), and a stable numeric `id`.
+
+The `AnySetting` enum is the type-erased representation of any single setting value:
+
+```rust
+use ntsc_rs::settings::AnySetting;
+
+// The four variants
+let _ = AnySetting::Enum(2);    // enum discriminant (u32)
+let _ = AnySetting::Int(480);   // integer value (i32)
+let _ = AnySetting::Float(0.5); // float value (f32)
+let _ = AnySetting::Bool(true); // boolean value
+```
+
+You can read or write any setting by its `SettingID` using the `Settings` trait methods `get_field` and `set_field`, which are implemented on `NtscEffect`:
+
+```rust
+use ntsc_rs::settings::standard::setting_id;
+use ntsc_rs::settings::Settings as _;
+
+let mut effect = ntsc_rs::NtscEffect::default();
+
+// Read a float field by its stable ID
+let smear: f32 = effect.get_field(&setting_id::LUMA_SMEAR).unwrap();
+
+// Write it back
+effect.set_field(&setting_id::LUMA_SMEAR, 0.8f32).unwrap();
+```
+
+<Warning>
+  `SettingsList::new()` builds the full descriptor tree, including all labels and valid ranges. Create one instance at startup and reuse it rather than calling `new()` in a hot loop.
+</Warning>
