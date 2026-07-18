@@ -1,5 +1,5 @@
 ---
-title: "Analog Artifact Settings: Head Switching, Ringing, and Tracking"
+title: "Analog Artifact Settings: Head Switching and Ringing"
 sidebarTitle: "Artifacts"
 description: "Simulate VHS and NTSC analog artifacts in ntsc-rs: head-switching glitches, signal ringing, tracking noise bands, and interlacing behavior."
 ---
@@ -27,7 +27,7 @@ Beyond noise and VHS tape simulation, analog video hardware produced a range of 
 
 VHS recorders use two rotating read heads on a drum to scan across the tape. When the deck switches from one head to the other — which happens near the bottom of each frame — a glitch appears in the image. The switching point often falls just below the visible area, but worn transports or misaligned tapes push it into view, producing a characteristic horizontal shift at the bottom of the picture.
 
-<ParamField path="head_switching.enabled" type="bool" default="false">
+<ParamField path="head_switching.enabled" type="bool" default="true">
   Enables the head-switching artifact. When disabled, no switching glitch is rendered.
 
   JSON key: `"head_switching"`
@@ -58,7 +58,7 @@ VHS recorders use two rotating read heads on a drum to scan across the tape. Whe
 
 Some VHS decks begin the head switch partway through a scanline rather than at the start of a new line. This creates a brief burst of static at the transition point within a single row.
 
-<ParamField path="head_switching.settings.mid_line.enabled" type="bool" default="false">
+<ParamField path="head_switching.settings.mid_line.enabled" type="bool" default="true">
   Enables the mid-line head-switching variant. When enabled, the switching artifact starts at a horizontal position within a scanline rather than at the line boundary.
 
   JSON key: `"head_switching_start_mid_line"`
@@ -84,7 +84,7 @@ Some VHS decks begin the head switch partway through a scanline rather than at t
 
 When a VHS tape is played back with the tracking control misadjusted, one or more horizontal bands of noise appear in the picture. These bands contain a mix of signal waving (horizontal distortion), speckled snow, and flat noise — the result of the read head scanning across multiple tape tracks simultaneously.
 
-<ParamField path="tracking_noise.enabled" type="bool" default="false">
+<ParamField path="tracking_noise.enabled" type="bool" default="true">
   Enables the tracking noise band. When disabled, no tracking distortion is applied.
 
   JSON key: `"tracking_noise"`
@@ -131,7 +131,7 @@ When a VHS tape is played back with the tracking control misadjusted, one or mor
 
 Ringing artifacts appear as faint oscillating "echoes" on either side of sharp edges. They are caused by the notch and bandpass filters used throughout the NTSC signal chain resonating at their cutoff frequencies. ntsc-rs simulates this with an additional configurable notch filter applied to the composite signal.
 
-<ParamField path="ringing.enabled" type="bool" default="false">
+<ParamField path="ringing.enabled" type="bool" default="true">
   Enables the ringing artifact filter. When disabled, no additional ringing is applied (though some ringing may still be introduced naturally by the notch-based demodulation filter).
 
   JSON key: `"ringing"`

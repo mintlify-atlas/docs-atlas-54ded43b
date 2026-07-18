@@ -4,7 +4,7 @@ sidebarTitle: "Installation"
 description: "Download the latest ntsc-rs release and install the standalone app, CLI tool, or plugin on Windows, macOS, or Linux, including GStreamer setup."
 ---
 
-All ntsc-rs releases are published on the [GitHub releases page](https://github.com/ntsc-rs/ntsc-rs/releases). Each release includes pre-built binaries for Windows, macOS, and Linux — pick the archive that matches your platform, follow the steps below, and you'll be up and running in minutes. Plugin packages for After Effects, Premiere, and OpenFX hosts are included in the same release.
+All ntsc-rs releases are published on the [GitHub releases page](https://github.com/valadaptive/ntsc-rs/releases). Each release includes pre-built binaries for Windows, macOS, and Linux — pick the archive that matches your platform, follow the steps below, and you'll be up and running in minutes. Plugin packages for After Effects, Premiere, and OpenFX hosts are included in the same release.
 
 ## Standalone App & CLI
 
@@ -14,7 +14,7 @@ All ntsc-rs releases are published on the [GitHub releases page](https://github.
 
     <Steps>
       <Step title="Download the release archive">
-        Go to the [ntsc-rs releases page](https://github.com/ntsc-rs/ntsc-rs/releases) and download the latest Windows `.zip` file (for example, `ntsc-rs-windows-x86_64.zip`).
+        Go to the [ntsc-rs releases page](https://github.com/valadaptive/ntsc-rs/releases) and download the latest Windows `.zip` file (for example, `ntsc-rs-windows-x86_64.zip`).
       </Step>
       <Step title="Extract the archive">
         Right-click the downloaded `.zip` file and choose **Extract All**, or use a tool like 7-Zip. Extract it to a folder of your choice — for example, `C:\Programs\ntsc-rs`.
@@ -36,7 +36,7 @@ All ntsc-rs releases are published on the [GitHub releases page](https://github.
 
     <Steps>
       <Step title="Download the release archive">
-        Go to the [ntsc-rs releases page](https://github.com/ntsc-rs/ntsc-rs/releases) and download the latest macOS `.dmg` or `.zip` file.
+        Go to the [ntsc-rs releases page](https://github.com/valadaptive/ntsc-rs/releases) and download the latest macOS `.dmg` or `.zip` file.
       </Step>
       <Step title="Open or extract the download">
         - **DMG:** Double-click the `.dmg` to mount it, then drag `ntsc-rs` into your **Applications** folder.
@@ -99,7 +99,7 @@ All ntsc-rs releases are published on the [GitHub releases page](https://github.
         For other distributions, install the equivalent packages from your distro's repositories or build GStreamer from source following the [gstreamer-rs instructions](https://lib.rs/crates/gstreamer).
       </Step>
       <Step title="Download the release archive">
-        Go to the [ntsc-rs releases page](https://github.com/ntsc-rs/ntsc-rs/releases) and download the latest Linux `.AppImage` or `.tar.gz` file.
+        Go to the [ntsc-rs releases page](https://github.com/valadaptive/ntsc-rs/releases) and download the latest Linux `.AppImage` or `.tar.gz` file.
       </Step>
       <Step title="Make the AppImage executable (AppImage only)">
         If you downloaded the `.AppImage`, mark it as executable before running it:
@@ -141,7 +141,7 @@ The ntsc-rs After Effects plugin is a native `.aex` file that works in both Afte
 
 <Steps>
   <Step title="Download the plugin package">
-    From the [releases page](https://github.com/ntsc-rs/ntsc-rs/releases), download the After Effects plugin archive for your platform.
+    From the [releases page](https://github.com/valadaptive/ntsc-rs/releases), download the After Effects plugin archive for your platform.
   </Step>
   <Step title="Locate the plugins folder">
     Copy the `.aex` file into your After Effects plug-ins directory:
@@ -169,7 +169,7 @@ The ntsc-rs OpenFX plugin is distributed as an `.ofx.bundle` directory, which fo
 
 <Steps>
   <Step title="Download the OpenFX plugin package">
-    From the [releases page](https://github.com/ntsc-rs/ntsc-rs/releases), download the OpenFX plugin archive for your platform.
+    From the [releases page](https://github.com/valadaptive/ntsc-rs/releases), download the OpenFX plugin archive for your platform.
   </Step>
   <Step title="Copy the bundle to the OFX plugins folder">
     Copy the entire `.ofx.bundle` folder to the system-wide OFX plug-ins directory:
@@ -189,7 +189,7 @@ The ntsc-rs OpenFX plugin is distributed as an `.ofx.bundle` directory, which fo
   **Building from source:** If you are building ntsc-rs yourself, you must clone the repository with submodules in order to compile the OpenFX plugin, as it depends on the `openfx` repository as a Git submodule:
 
   ```bash
-  git clone --recurse-submodules https://github.com/ntsc-rs/ntsc-rs.git
+  git clone --recurse-submodules https://github.com/valadaptive/ntsc-rs.git
   ```
 
   If you have already cloned without `--recurse-submodules`, initialise the submodules with:

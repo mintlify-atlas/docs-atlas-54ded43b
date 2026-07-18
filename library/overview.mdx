@@ -10,7 +10,7 @@ The `ntsc-rs` crate exposes the full NTSC and VHS effect engine as a Rust librar
 
 - **`no_std` compatible** — the crate's `lib.rs` is annotated `#![no_std]` and only pulls in `std` when the `std` feature is enabled, making it usable in embedded and WASM environments.
 - **Optional Rayon multithreading** — enable the `rayon` feature to distribute per-scanline work across all CPU cores with minimal configuration.
-- **SIMD acceleration via `fearless_simd`** — runtime dispatch selects the best available SIMD level (AVX2, SSE4, NEON, etc.) with a safe scalar fallback.
+- **SIMD acceleration via `fearless_simd`** — runtime dispatch selects the best available SIMD level (AVX2, SSE4.2, or scalar fallback) with no unsafe code required.
 - **JSON preset serialization** — load and save effect configurations using the same JSON format understood by the ntsc-rs GUI and legacy ntscqt presets.
 - **Flexible pixel formats** — built-in support for 8-bit XRGB/BGRX, standard RGB/BGR, 16-bit unsigned, and Adobe After Effects' internal 16-bit format.
 

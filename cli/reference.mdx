@@ -1,5 +1,5 @@
 ---
-title: "ntsc-rs-cli Command Reference and All Flags"
+title: "ntsc-rs-cli Flag Reference: All CLI Options Explained"
 sidebarTitle: "Reference"
 description: "Complete reference for all ntsc-rs-cli flags: input/output, effect settings, codec selection, scaling, interlacing, and per-codec quality options."
 ---
@@ -105,7 +105,7 @@ ntsc-rs-cli [OPTIONS] --input <PATH> --output <PATH>
 These flags only apply when `--codec h264` is used (the default).
 
 <ParamField path="--quality" type="0–50" default="27">
-  Quality factor for H.264 encoding. Higher values produce better quality and larger files. `50` is near-lossless; `0` is the lowest quality.
+  Quality factor for H.264 encoding. Higher values produce better quality and larger files. `50` is lossless; `0` is the lowest quality.
 </ParamField>
 
 <ParamField path="--encoding-speed" type="0–8" default="5">

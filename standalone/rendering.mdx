@@ -41,9 +41,9 @@ H.264 is the default codec. Output is written to an `.mp4` container using the `
 | **Encoding speed** | 0–8 | Maps to x264 presets from `veryslow` (0) to `ultrafast` (8). Slower presets compress more efficiently, producing smaller files at equal quality. Default: 5. |
 | **4:2:0 chroma subsampling** | checkbox | Halves the chroma plane resolution, which increases playback compatibility with most devices and players. Enabled by default. |
 
-<Warning>
-  H.264 is a lossy codec even at the highest quality setting (50). Some detail is always discarded during compression. If you need a pixel-perfect copy for further processing, use FFV1 instead.
-</Warning>
+<Note>
+  At quality 50, ntsc-rs encodes H.264 with a quantizer of 0, which produces lossless output. At any lower quality setting, H.264 is lossy and some detail is discarded. If you need guaranteed lossless output for archiving or further processing, use FFV1 instead.
+</Note>
 
 ### FFV1 (Lossless)
 
@@ -82,7 +82,7 @@ The **Scale to _N_ lines** control in the effect settings panel resizes the vide
 
 | Filter | Description |
 |--------|-------------|
-| **Nearest** | Nearest-neighbor (pixelated) scaling. Preserves hard edges but can look blocky. |
+| **Nearest** | Nearest-neighbor (pixelated) scaling. Preserves hard edges but can look blocky. Note that despite the simplicity of the algorithm, this filter is still slower than Bilinear. |
 | **Bilinear** | Smooth, fast scaling. Good general-purpose choice. |
 | **Bicubic** | Sharper results than bilinear; approximately 20% slower to compute. |
 

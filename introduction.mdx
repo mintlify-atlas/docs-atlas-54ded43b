@@ -21,7 +21,7 @@ ntsc-rs is a Rust reimplementation of a lineage of open-source composite-video s
 1. **[composite-video-simulator](https://github.com/joncampbell123/composite-video-simulator)** — the original C++ tool that modelled NTSC signal processing.
 2. **[ntsc](https://github.com/zhuker/ntsc)** — a Python port of the above.
 3. **[ntscqt](https://github.com/JargeZ/ntscqt)** — a PyQt5 GUI wrapper around `ntsc` that made the effect interactive.
-4. **ntsc-rs** — a ground-up Rust port of `ntscqt`'s approach, rewritten for multithreaded performance and extended with new processing passes.
+4. **ntsc-rs** — a rough Rust port of `ntscqt`, rewritten for multithreaded performance and extended with new processing passes.
 
 It is not an exact port: several processing passes produce visibly different (often more accurate) results, and new effect parameters have been added that have no equivalent in the earlier tools.
 
